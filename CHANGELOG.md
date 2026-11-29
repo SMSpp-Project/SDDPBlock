@@ -21,10 +21,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   starts from the old cuts and its lower bounds are valid;
   `get_cuts_shift()` gives what has been done
 
+### Changed
+
+- the makefiles give the shared library of the module by default, a DLL on
+  Windows, as CMake does, and its objects with `SMSppSTATIC` [see
+  `lib/makefile-shared` of SMS++]
+
+- the library is kept in whoever links it by a source that calls its
+  `SMSpp_force_load_` function, the tests and the tools take the static
+  libraries whole by the `WHOLE_ARCHIVE` feature of CMake and copy the DLLs
+  next to them only where there are any, and the installed run-time path is
+  the one of `smspp_install_rpath()`, with no test on the system or on the
+  compiler [see `SMSppModule.cmake` of SMS++]; CMake 3.24 or later is needed
+
+### Fixed
+
+- `FindStOpt.cmake` looks for the libraries of StOpt and geners first in
+  their own directories alone, so that a build of several configurations
+  with vcpkg takes the release ones for the release configurations, and the
+  debug ones only for Debug.
+
+- `SDDPSimulationSolver` gives the status of a failed scenario with no
+  conditional between two enumerations
+
+## [0.9.0] - 2026-11-16
+
+### Added
+
 - `SDDPSolver::get_number_solves()` gives the problems of the stages that
   the last `compute()` has solved in the forward and in the backward passes
 
 ### Fixed
+
+- the installed module `smspp.sddpblock` could not be imported, since its
+  package gave the interface of the module the target of the library by its
+  name in the build tree, which an installed package does not have
 
 - after a change of the scenarios, `SDDPSolver` no longer starts from the
   cuts of the old ones, whose lower bound may be above the new optimal value
@@ -336,7 +367,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - First test release
 
-[Unreleased]: https://gitlab.com/smspp/sddpblock/-/compare/0.8.0...develop
+[Unreleased]: https://gitlab.com/smspp/sddpblock/-/compare/0.9.0...develop
+[0.9.0]: https://gitlab.com/smspp/sddpblock/-/compare/0.8.0...0.9.0
 [0.8.0]: https://gitlab.com/smspp/sddpblock/-/compare/0.7.0...0.8.0
 [0.7.0]: https://gitlab.com/smspp/sddpblock/-/compare/0.6.1...0.7.0
 [0.6.1]: https://gitlab.com/smspp/sddpblock/-/compare/0.6.0...0.6.1

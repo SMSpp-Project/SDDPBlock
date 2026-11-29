@@ -16,8 +16,7 @@
  *         Dipartimento di Informatica \n
  *         Universita' di Pisa \n
  *
- * \copyright &copy; by Rafael Durbano Lobato, Antonio Frangioni,
- *                      Donato Meoli
+ * \copyright &copy; by Rafael Durbano Lobato, Antonio Frangioni, Donato Meoli
  */
 /*--------------------------------------------------------------------------*/
 /*---------------------------- IMPLEMENTATION ------------------------------*/
@@ -247,7 +246,8 @@ int SDDPSimulationSolver::compute( bool changedvars )
    if( ! interrupt ) {
     interrupt = true;
     // a provably infeasible scenario says so, any other failure is an error
-    status = ( scenario_status == kInfeasible ) ? kInfeasible : kError;
+    status = ( scenario_status == kInfeasible ) ? int( kInfeasible )
+                                                : int( kError );
     }
    }
   else {
