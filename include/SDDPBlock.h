@@ -177,6 +177,16 @@ namespace SMSpp_di_unipi_it
  *   But the sub-scenario associated with stage \f$t\f$ must respect the same
  *   order for each scenario in \f$\mathcal{S}\f$.
  *
+ *   Since \f$ \xi_0 \f$ is deterministic in (1), the sub-scenario
+ *   \f$ S_0 \f$ of the first stage is meant to be the same in all the
+ *   scenarios. If it is not, the Solvers of this module do not take its
+ *   expectation: the training of SDDPSolver gives the first stage the data
+ *   of a single scenario, the 0-th by default [see
+ *   SDDPSolver::intFirstStageScenarioId], or the data already in the
+ *   sub-Block, while the simulation of a scenario by SDDPGreedySolver
+ *   gives each stage, the first one included, the data of that scenario
+ *   [see SDDPGreedySolver::intFirstStageScenarioId].
+ *
  * \par Stages and state
  *
  * For each stage \f$ t \f$, the sub-Block is a StochasticBlock whose inner

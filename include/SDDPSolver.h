@@ -104,7 +104,12 @@ class StochasticBlock;
  * \f$ U_0 x_{-1} \f$ in the first stage problem could be disregarded (i.e.,
  * we could have \f$ U_0 = 0 \f$ or \f$ x_{-1} = 0 \f$ without loss of
  * generality), but we keep it in order to have all subproblems with the same
- * structure, which simplifies our approach.
+ * structure, which simplifies our approach. The data \f$ \xi_0 \f$ of the
+ * first stage are those of the scenario given by #intFirstStageScenarioId
+ * (the 0-th by default), in every backward and forward pass, or those already
+ * in the sub-Block if it is negative: an SDDPBlock whose scenarios differ in
+ * the first stage is trained on the first stage of that scenario alone, not
+ * on the expectation over the scenarios [see SDDPBlock].
  *
  * We shall distinguish two types of random variables: the convex and
  * the non-convex random variables.
@@ -248,11 +253,17 @@ public:
   ///< backward and forward curves are crossing
   /**< The convergence of the method is checked every #intNStepConv iterations
    * by computing a "special" forward value. See #intNStepConv for
-   * details. The kCurveCross status is returned when the difference between
-   * the most recent backward value and the "special" forward value. When the
-   * sign of this difference changes with respect to that that was computed
-   * for the first time, the method returns this status.
-   */
+   * details. The method stops as soon as the sign of the difference between
+   * the backward value and this forward value changes from an iteration to
+   * the next, and then, if the accuracy has not been reached, compute()
+   * returns this status. With exact bounds the sign cannot change: the
+   * backward value is a lower bound when #intNbSimulBackward is the number
+   * of scenarios, and the forward value is the expected cost of the policy
+   * when #intNbSimulCheckForConv is. With fewer simulations they are
+   * estimates on samples of the scenarios, and the curves cross when a
+   * forward sample happens to be cheaper than the backward one and the next
+   * one dearer, or conversely; more simulations in the two passes are the
+   * remedy. */
  };  // end( sol_type_SDDP_S )
 
 /*--------------------------------------------------------------------------*/
@@ -307,19 +318,34 @@ public:
   /**< This parameter determines the number of simulations that must
    * be considered during the forward pass that computes the upper
    * bound used for checking convergence. See the comments for the
-   * parameter #intNStepConv for more details. The default value for
-   * intNbSimulCheckForConv is 1. */
+   * parameter #intNStepConv for more details. The simulations are
+   * distinct scenarios, drawn at random without replacement, hence this
+   * value can be at most the number of scenarios, or compute() throws
+   * std::invalid_argument; the forward value is the expected cost of the
+   * policy only when it is equal to the number of scenarios, and otherwise
+   * an estimate of it, which may be below the backward value [see
+   * kCurveCross]. The default value for intNbSimulCheckForConv is 1. */
 
   intNbSimulBackward ,
   ///< Number of simulations considered in the backward pass
   /**< This parameter determines the number of simulations that must be
-   * considered during the backward pass. By default, this number is equal to
-   * the number of scenarios. */
+   * considered during the backward pass, i.e., the scenarios over which
+   * the expectation that gives a cut is taken. They are drawn without
+   * replacement, hence there can be at most as many as the scenarios, or
+   * compute() throws std::invalid_argument, and with the same seed at
+   * every backward pass, hence they are the same scenarios at every
+   * iteration: with fewer than all the scenarios the cuts and the backward
+   * value are those of the problem restricted to that sample, and the
+   * backward value is no lower bound on the problem with all of them. By
+   * default, this number is equal to the number of scenarios. */
 
   intNbSimulForward ,
   ///< Number of simulations considered in the forward pass
   /**< This parameter determines the number of simulations that must be
-   * considered during the forward pass. By default, this number is 1. */
+   * considered during the forward pass. They are distinct scenarios,
+   * drawn at random without replacement, hence there can be at most as
+   * many as the scenarios, or compute() throws std::invalid_argument. By
+   * default, this number is 1. */
 
   intOutputFrequency ,
   ///< The frequency at which file outputs are performed
@@ -334,7 +360,9 @@ public:
   intFirstStageScenarioId ,
   ///< The id of the scenario to be considered at the first stage
   /**< This parameter specifies the id of the scenario that must be considered
-   * while solving the subproblem at the first stage. If it is negative, it
+   * while solving the subproblem at the first stage, in all the backward and
+   * forward passes, since the first stage is deterministic [see the general
+   * notes]. If it is negative, it
    * means that no scenario must be set while solving the sub-problem at the
    * first stage (i.e., the data for that subproblem has already been set,
    * except possibly the initial state). If it is nonnegative, it must be a
@@ -1972,6 +2000,13 @@ protected:
 /*--------------------------------------------------------------------------*/
 
   int get_dflt_number_simulations_backward( void ) const {
+   return( get_number_scenarios() );
+   }
+
+/*--------------------------------------------------------------------------*/
+  /// returns the number of scenarios among which the simulations are drawn
+
+  int get_number_scenarios( void ) const {
    return( simulator_backward->get_number_scenarios() );
    }
 
