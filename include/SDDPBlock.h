@@ -553,8 +553,10 @@ public:
   *
   * - The "NumSubBlocksPerStage" dimension, containing the number of
   *   sub-Blocks that must be constructed for each stage. This dimension is
-  *   optional. If it is not provided, then we assume that there is a single
-  *   sub-Block for each stage.
+  *   optional. If it is not provided, then the value given beforehand by
+  *   set_num_sub_blocks_per_stage() is kept, 1 by default; if it is, it
+  *   overrides that value, hence a tool that takes the number of sub-Blocks
+  *   per stage as an option (as sddp_solver -n) gets the one of the file.
   *
   * - The description of a ScenarioSet, as specified in the comments to
   *   ScenarioSet::deserialize().
