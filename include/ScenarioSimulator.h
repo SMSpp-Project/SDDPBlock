@@ -35,6 +35,8 @@
 #include <boost/multi_array.hpp>
 #include <Eigen/Dense>
 #include <random>
+#include <stdexcept>
+#include <string>
 
 /*--------------------------------------------------------------------------*/
 /*----------------------------- NAMESPACE ----------------------------------*/
@@ -56,7 +58,11 @@ namespace SMSpp_di_unipi_it
 /*--------------------------------------------------------------------------*/
 /// ScenarioSimulator, a SimulatorSDDPBase for a set of scenarios
 /** ScenarioSimulator is a class that derives from StOpt::SimulatorSDDPBase
- * and serves as a simple simulator for a set of scenarios. */
+ * and serves as a simple simulator for a set of scenarios. Each sample
+ * draws getNbSimul() scenarios, with or without replacement [see
+ * set_sampling_replacement()]: without replacement, the default, they are
+ * distinct, and a sample of more simulations than the scenarios there are
+ * throws std::invalid_argument. */
 
 class ScenarioSimulator : public StOpt::SimulatorSDDPBase
 {
@@ -121,6 +127,9 @@ class ScenarioSimulator : public StOpt::SimulatorSDDPBase
  *  @{ */
 
  /// defines the number of simulations to be produced
+ /** Defines the number of simulations that each sample draws; without
+  * replacement it can be at most the number of scenarios [see sample()]. */
+
  void set_number_simulations( int n ) {
   number_simulations = n;
   indices_selected_particles.resize( number_simulations );
@@ -400,8 +409,12 @@ protected:
   else {
    const auto number_scenarios = get_number_scenarios();
 
-   assert( decltype( number_scenarios )( number_simulations ) <=
-           number_scenarios );
+   if( decltype( number_scenarios )( number_simulations ) >
+       number_scenarios )
+    throw( std::invalid_argument(
+     "ScenarioSimulator::sample: " + std::to_string( number_simulations ) +
+     " simulations cannot be drawn without replacement among " +
+     std::to_string( number_scenarios ) + " scenarios" ) );
 
    if( decltype( number_scenarios )( number_simulations ) ==
        number_scenarios ) {

@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- the documentation of `SDDPBlock::deserialize()` says that the dimension
+  `NumSubBlocksPerStage` of the file overrides the value given beforehand
+  by `set_num_sub_blocks_per_stage()`, as the `-n` of `sddp_solver`
+
 - the makefiles give the shared library of the module by default, a DLL on
   Windows, as CMake does, and its objects with `SMSppSTATIC` [see
   `lib/makefile-shared` of SMS++]
@@ -35,6 +39,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   compiler [see `SMSppModule.cmake` of SMS++]; CMake 3.24 or later is needed
 
 ### Fixed
+
+- `SDDPSolver::compute()` throws `std::invalid_argument` when
+  `intNbSimulForward`, `intNbSimulBackward` or `intNbSimulCheckForConv` is
+  larger than the number of scenarios, among which the simulations are drawn
+  without replacement, and so does `ScenarioSimulator` for such a sample,
+  which in a build without assertions repeated the scenario 0 in the
+  simulations beyond the scenarios; the documentation of these parameters
+  says so, and that with fewer backward simulations than the scenarios the
+  backward value is no lower bound, while that of `kCurveCross` says when the
+  curves cross
+
+- the documentation of `SDDPBlock` and `SDDPSolver` says that the training
+  gives the first stage the data of the scenario `intFirstStageScenarioId`
+  (0 by default) rather than their expectation, since the first stage is
+  deterministic, while a simulation gives each stage the data of its scenario
 
 - `FindStOpt.cmake` looks for the libraries of StOpt and geners first in
   their own directories alone, so that a build of several configurations

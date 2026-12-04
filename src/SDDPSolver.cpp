@@ -406,6 +406,26 @@ int SDDPSolver::compute( bool changedvars ) {
 
  handle_scenario_change();
 
+ // the simulations of a pass are distinct scenarios, drawn without
+ // replacement, hence no more of them than the scenarios there are
+ const int num_scenarios = sddp_optimizer->get_number_scenarios();
+ for( const auto & [ name , number ] :
+       { std::pair< const char * , int >( "intNbSimulForward" ,
+                       sddp_optimizer->get_number_simulations_forward() ) ,
+         std::pair< const char * , int >( "intNbSimulBackward" ,
+                       sddp_optimizer->get_number_simulations_backward() ) ,
+         std::pair< const char * , int >( "intNbSimulCheckForConv" ,
+                       number_simulations_for_convergence ) } )
+  if( number > num_scenarios ) {
+   if( ! owned )
+    f_Block->unlock( f_id );
+   throw( std::invalid_argument(
+    std::string( "SDDPSolver::compute: " ) + name + " is " +
+    std::to_string( number ) + ", but the simulations are drawn without "
+    "replacement among the " + std::to_string( num_scenarios ) +
+    " scenarios of the SDDPBlock" ) );
+   }
+
  const auto time_horizon = get_time_horizon();
 
  // ostream for StOpt output

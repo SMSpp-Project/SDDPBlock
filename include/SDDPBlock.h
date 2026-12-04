@@ -177,6 +177,16 @@ namespace SMSpp_di_unipi_it
  *   But the sub-scenario associated with stage \f$t\f$ must respect the same
  *   order for each scenario in \f$\mathcal{S}\f$.
  *
+ *   Since \f$ \xi_0 \f$ is deterministic in (1), the sub-scenario
+ *   \f$ S_0 \f$ of the first stage is meant to be the same in all the
+ *   scenarios. If it is not, the Solvers of this module do not take its
+ *   expectation: the training of SDDPSolver gives the first stage the data
+ *   of a single scenario, the 0-th by default [see
+ *   SDDPSolver::intFirstStageScenarioId], or the data already in the
+ *   sub-Block, while the simulation of a scenario by SDDPGreedySolver
+ *   gives each stage, the first one included, the data of that scenario
+ *   [see SDDPGreedySolver::intFirstStageScenarioId].
+ *
  * \par Stages and state
  *
  * For each stage \f$ t \f$, the sub-Block is a StochasticBlock whose inner
@@ -543,8 +553,10 @@ public:
   *
   * - The "NumSubBlocksPerStage" dimension, containing the number of
   *   sub-Blocks that must be constructed for each stage. This dimension is
-  *   optional. If it is not provided, then we assume that there is a single
-  *   sub-Block for each stage.
+  *   optional. If it is not provided, then the value given beforehand by
+  *   set_num_sub_blocks_per_stage() is kept, 1 by default; if it is, it
+  *   overrides that value, hence a tool that takes the number of sub-Blocks
+  *   per stage as an option (as sddp_solver -n) gets the one of the file.
   *
   * - The description of a ScenarioSet, as specified in the comments to
   *   ScenarioSet::deserialize().
