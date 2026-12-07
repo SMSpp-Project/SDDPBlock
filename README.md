@@ -98,7 +98,10 @@ SMS++ lists. What follows is about building it yourself.
 - [StochasticBlock](https://gitlab.com/smspp/stochasticblock),
   which in turn requires the "core SMS++"
 
-- [STochastic OPTimization library (StOpt)](https://gitlab.com/stochastic-control/StOpt)
+- [STochastic OPTimization library (StOpt)](https://gitlab.com/stochastic-control/StOpt):
+  `tools/install_stopt.sh` builds it from the head of its branch under
+  `$HOME/StOpt` or the `--prefix` given, on Linux and macOS (on Windows it
+  comes from vcpkg); the installation scripts of the umbrella call it.
 
 ### Build and install with CMake
 

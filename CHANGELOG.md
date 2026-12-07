@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `tools/install_stopt.sh`, which builds StOpt from the head of its branch
+  under `$HOME/StOpt` by default, in place of the code of `INSTALL.sh` of
+  the umbrella, which calls it: the same options of CMake and, with
+  `--system` or on macOS, the same packages, with the contract of the
+  installers of the modules of SMS++ (`--prefix`, `--version`, `--jobs`,
+  `--system`, `--env-file`, the set-aside of a new clone whose build fails,
+  exit 3 out of Linux and macOS); `tools/install_stopt.ps1` exits with 3,
+  since on Windows StOpt comes from vcpkg
+
 - `SDDPSolver` with `intCutsOnChange` 1 moves the cuts after a change of
   the scenarios, with `SDDPBlock::shift_cuts()`, by an amount that keeps
   them valid for the new data, rather than removing them (2, the default)
