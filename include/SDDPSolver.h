@@ -333,8 +333,23 @@ class StochasticBlock;
  * hence \f$ L^- = 0 \f$; an increase of such an inflow by one unit cannot
  * decrease the value by more than the value of a unit of water in
  * \f$ F \f$ and in the stage, i.e., by more than the energy it gives times
- * the cost of the deficit it can replace at most. The changes of the data
- * of the stages that are not
+ * the cost of the deficit it can replace at most.
+ *
+ * The price of a constant valid for every z and F is that the amount may be
+ * much larger than the actual change of the cost-to-go functions: with
+ * \f$ L^- \f$ the cost of the deficit, which is usually far above the
+ * marginal prices of the stages at the optimum, moving the cuts saves part
+ * of the solution only for small changes of the data, and for larger ones
+ * the cuts are moved so far down that the next compute() does about what a
+ * solution from scratch does (which is why the default is 2). A tighter
+ * amount would come from updating each cut by the derivative of the value
+ * of its stage w.r.t. the data, read from the dual solution that gave the
+ * cut, as the cut sharing of [Infanger and Morton, Math. Programming 75
+ * (1996), 241-256] does for right-hand sides that depend on those of the
+ * previous stage; this needs that derivative, which the SDDPBlock does not
+ * provide.
+ *
+ * The changes of the data of the stages that are not
  * in the scenarios are not covered: they come to the SDDPSolver as
  * NBModification of the SDDPBlock, which say nothing of what has changed,
  * and the cuts are left as they are; a datum that is to change between two

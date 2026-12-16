@@ -32,6 +32,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- the documentation of `SDDPSolver` says what moving the cuts after a
+  change of the scenarios (`intCutsOnChange` 1) costs, i.e., that the
+  amount, read from constants valid for every state, is far larger than the
+  actual change when those constants are deficit costs, and how it relates
+  to the exact update of the cut sharing of Infanger and Morton
+
 - the documentation of `SDDPBlock::deserialize()` says that the dimension
   `NumSubBlocksPerStage` of the file overrides the value given beforehand
   by `set_num_sub_blocks_per_stage()`, as the `-n` of `sddp_solver`
