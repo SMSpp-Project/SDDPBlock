@@ -85,7 +85,16 @@ namespace SMSpp_di_unipi_it
  * Supposing that a process running ParallelSDDPSolver::compute() has M
  * threads available, it would be possible to allocate min( B , N , M )
  * subproblems to the available threads, where N is the number of scenarios
- * to be considered at an inner iteration of the SDDP method. */
+ * to be considered at an inner iteration of the SDDP method.
+ *
+ * The threads are those of the OpenMP loops over the simulations in the
+ * backward and forward passes of StOpt, hence their number M is that of
+ * OpenMP (the environment variable OMP_NUM_THREADS, by default the number
+ * of cores), and no parameter of the Solver sets it; the parallelism needs
+ * B > 1, i.e., NumSubBlocksPerStage > 1 in the SDDPBlock [see
+ * SDDPBlock::set_num_sub_blocks_per_stage()], since with B = 1 the threads
+ * wait for the only sub-Block. With MPI, the simulations are split among the
+ * ranks by StOpt, and each rank runs its own threads. */
 
 class ParallelSDDPSolver : public SDDPSolver {
 

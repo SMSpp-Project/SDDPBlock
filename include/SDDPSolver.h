@@ -208,6 +208,40 @@ class StochasticBlock;
  * dual values of the rows into which the state is written, and how the
  * initial conditions that are not in the state are treated).
  *
+ * \par The method and its sources
+ *
+ * The method is the Stochastic Dual Dynamic Programming of [Pereira and
+ * Pinto, Math. Programming 52 (1991), 359-375], a sampled form of the
+ * nested Benders decomposition of [Birge, Oper. Res. 33(5) (1985),
+ * 989-1007]: each iteration does a backward pass, which adds to every
+ * \f$ \mathcal{P}_{t+1} \f$ a cut averaged over the scenarios of
+ * #intNbSimulBackward and gives the backward value \f$ \underline{z} \f$
+ * (the value of the problem of the first stage, a lower bound when all the
+ * scenarios are used), and a forward pass, which simulates the policy given
+ * by the current cuts on #intNbSimulForward scenarios and gives the states
+ * at which the next backward pass computes the cuts. Every #intNStepConv
+ * iterations a further forward pass on #intNbSimulCheckForConv scenarios
+ * gives the forward value \f$ \bar{z} \f$, the average cost of the policy
+ * on them, an estimate of an upper bound in the sense of [Shapiro, EJOR
+ * 209(1) (2011), 63-72]; the stopping rule is given at #intNStepConv. The
+ * convergence of the method in finitely many iterations, for finitely many
+ * scenarios per stage, is proved in [Philpott and Guan, Oper. Res. Lett.
+ * 36(4) (2008), 450-455].
+ *
+ * The passes are those of StOpt [Gevret et al., "STochastic OPTimization
+ * library in C++", HAL hal-01361291], whose function backwardForwardSDDP()
+ * compute() calls; the problems of the stages are solved by the Solvers
+ * attached to the inner Blocks of the BendersBFunctions
+ * (#intForwardSolverIndex and #intBackwardSolverIndex). If
+ * #vintMeshDiscretization is not empty, the cuts are conditional to the
+ * random data: StOpt partitions the simulated particles of each stage into
+ * the cells of a mesh and computes the cuts by a local linear regression on
+ * each cell (StOpt's LocalLinearRegressionForSDDP), so that the cost-to-go
+ * function depends on the random data of the stage as well as on the state;
+ * this is meant for random data with memory between the stages, while for
+ * stage-wise independent data the mesh is left empty and the cuts are the
+ * averages over the scenarios.
+ *
  * \par Cuts after a change of the scenarios
  *
  * compute() leaves in the PolyhedralFunctions the cuts it has found, and the
@@ -333,8 +367,23 @@ class StochasticBlock;
  * hence \f$ L^- = 0 \f$; an increase of such an inflow by one unit cannot
  * decrease the value by more than the value of a unit of water in
  * \f$ F \f$ and in the stage, i.e., by more than the energy it gives times
- * the cost of the deficit it can replace at most. The changes of the data
- * of the stages that are not
+ * the cost of the deficit it can replace at most.
+ *
+ * The price of a constant valid for every z and F is that the amount may be
+ * much larger than the actual change of the cost-to-go functions: with
+ * \f$ L^- \f$ the cost of the deficit, which is usually far above the
+ * marginal prices of the stages at the optimum, moving the cuts saves part
+ * of the solution only for small changes of the data, and for larger ones
+ * the cuts are moved so far down that the next compute() does about what a
+ * solution from scratch does (which is why the default is 2). A tighter
+ * amount would come from updating each cut by the derivative of the value
+ * of its stage w.r.t. the data, read from the dual solution that gave the
+ * cut, as the cut sharing of [Infanger and Morton, Math. Programming 75
+ * (1996), 241-256] does for right-hand sides that depend on those of the
+ * previous stage; this needs that derivative, which the SDDPBlock does not
+ * provide.
+ *
+ * The changes of the data of the stages that are not
  * in the scenarios are not covered: they come to the SDDPSolver as
  * NBModification of the SDDPBlock, which say nothing of what has changed,
  * and the cuts are left as they are; a datum that is to change between two
@@ -390,40 +439,50 @@ public:
 
   intNStepConv = int_par_type_S::intLastAlgPar ,
   ///< Frequency at which the convergence is checked
-  /**< The method stops when either the maximum number of iterations
-   * is reached (an iteration performs one backward pass and one (or
-   * two) forward pass(es); see parameter #intMaxIter for the maximum
-   * number of iterations) or if the method converges according to
-   * the criterion explained in the following. The convergence
-   * criterion is checked every intNStepConv iterations. Thus, the
-   * method stops if, at some iteration \f$ k \f$ that is a multiple
-   * of intNStepConv, the following condition holds:
+  /**< An iteration performs one backward pass and one forward pass [see
+   * the general notes]; at the first iteration and then every
+   * intNStepConv iterations, an extra forward pass on
+   * #intNbSimulCheckForConv scenarios gives the forward value
+   * \f$ \bar{z}_k \f$, while the backward value
+   * \f$ \underline{z}_k \f$ is given by every backward pass. The
+   * iterations, done by StOpt, stop at the first such iteration
+   * \f$ k \f$ where
    *
    *   \f[
-   *     \left | \frac{ \bar{z}_{k} - \underline{z}_{k} }
-   *                  { \bar{z}_{k} } \right |         \le \epsilon.
+   *     \left | \frac{ \underline{z}_k - \bar{z}_k }
+   *                  { \bar{z}_k } \right | \le \epsilon
    *   \f]
    *
-   * where \f$ \epsilon \f$ is the value defined by the #dblAccuracy
-   * parameter. \f$ \underline{z}_{k} \f$ is the lower bound obtained
-   * at iteration \f$ k \f$, from the backward pass (such a lower
-   * bound is computed at every iteration and requires no extra
-   * effort). The upper bound \f$ \bar{z}_{k} \f$, on the other hand,
-   * is only computed at iterations that are multiple of the value
-   * given by the intNStepConv parameter. At such an iteration, an
-   * extra forward pass is performed, in which the number of
-   * simulations considered is given by the value of the parameter
-   * #intNbSimulCheckForConv. \f$ \bar{z}_{k} \f$ is the upper bound
-   * computed by this forward pass. The default value for
-   * intNStepConv is 1. */
+   * (with \f$ | \underline{z}_k | \f$ on the left if
+   * \f$ \bar{z}_k = 0 \f$), where \f$ \epsilon \f$ is #dblAccuracy,
+   * or where the sign of \f$ \underline{z}_k - \bar{z}_k \f$ differs
+   * from that of the previous check (the curves cross), or after #intMaxIter
+   * iterations. compute() then decides its status on the last values
+   * \f$ \underline{z} \f$ and \f$ \bar{z} \f$ with its own measure
+   *
+   *   \f[
+   *     \delta = \frac{ | \underline{z} - \bar{z} | }
+   *                    { \max\{ 1 , \underline{z} \} } \;,
+   *   \f]
+   *
+   * which is relative for \f$ \underline{z} \ge 1 \f$ and absolute
+   * otherwise: it returns kCurveCross if the curves have crossed and
+   * \f$ \delta > \epsilon \f$; kOK if \f$ \delta \le \epsilon \f$ or
+   * the test of StOpt above has been met; kStopIter if #intMaxIter
+   * iterations have been done; kError otherwise. The two measures differ
+   * in the denominator, hence the iterations may stop with
+   * \f$ \delta > \epsilon \f$ and status kOK when
+   * \f$ | \bar{z} | > \max\{ 1 , \underline{z} \} \f$. Both bounds are
+   * estimates unless #intNbSimulBackward and #intNbSimulCheckForConv are
+   * the number of scenarios [see kCurveCross and Shapiro (2011) in the
+   * general notes]. The default value for intNStepConv is 1. */
 
   intPrintTime ,
   ///< Indicates whether computational time should be displayed
-  /**< This parameter determines whether the computational time spent
-   * at each step of the backward and forward passes should be
-   * displayed. If the value of this parameter is zero, the
-   * computation time is not displayed. Otherwise, the computational
-   * time is displayed at every step. The default value for
+  /**< If nonzero, StOpt prints the time of every backward and forward pass
+   * on std::cout and on its output stream, which is the log of the
+   * SDDPSolver if #intLogVerb is at least 2 and nothing otherwise; if zero,
+   * it does not. Only the first MPI rank prints. The default value for
    * intPrintTime is 1. */
 
   intNbSimulCheckForConv ,
@@ -483,10 +542,11 @@ public:
    * its value is 0. */
 
   intForwardSimulatorSeed ,
-  ///< The seed for he forward simulator
-  /**< This is the seed for the forward simulator, which determines
-   * the sequence of scenarios selected. By default, its value is
-   * 93645. */
+  ///< The seed for the forward simulator
+  /**< This is the seed of the random generator of the forward simulator,
+   * which draws the scenarios of the forward passes [see
+   * #intNbSimulForward]: the same seed gives the same sequence of
+   * scenarios. By default, its value is 93645. */
 
   intRepresentativePoolSize ,
   ///< Pool size for the representative scenario subset
@@ -509,15 +569,25 @@ public:
 
   intForwardSolverIndex ,
   ///< The index of the Solver to be used in the forward step
-  /**< This parameter determines the index of the Solver of the inner Block
-   * of each BendersBFunction that must be used in the forward step. Its
-   * default value is 0. */
+  /**< This parameter determines the index, in the list of the Solvers
+   * registered to the inner Block of each BendersBFunction, of the Solver
+   * that solves the problems of the stages in the forward passes [see
+   * #intBackwardSolverIndex]. Its default value is 0. */
 
   intBackwardSolverIndex ,
   ///< The index of the Solver to be used in the backward step
-  /**< This parameter determines the index of the Solver of the inner Block
-   * of each BendersBFunction that must be used in the backward step. Its
-   * default value is 0. */
+  /**< This parameter determines the index, in the list of the Solvers
+   * registered to the inner Block of each BendersBFunction, of the Solver
+   * that solves the problems of the stages in the backward passes, whose
+   * dual values give the cuts. The two indices allow, e.g., a continuous
+   * relaxation in the backward pass (so that the cuts are valid for a
+   * convex underestimate of the cost-to-go function, see the notes of
+   * SDDPBlock) and the integer problem in the forward pass (so that the
+   * simulated policy is feasible); the cuts are then those of the
+   * relaxation, which is not the Lagrangian cuts of SDDiP [Zou, Ahmed and
+   * Sun, Math. Programming 175 (2019), 461-502], and the method need not
+   * converge to the optimum of the integer problem. Its default value is
+   * 0. */
 
   intCutsOnChange ,
   ///< What is done of the cuts when the scenarios change
@@ -554,11 +624,16 @@ public:
  enum dbl_par_type_SDDP_S {
 
   dblAccuracy = dbl_par_type_S::dblLastAlgPar ,
-  ///< relative accuracy for declaring a solution optimal
-  /**< The algorithmic parameter for setting the *relative* accuracy required
-   * to the solution of the SDDPBlock. Please see the comments of the
-   * #intNStepConv parameter for a detailed explanation of its meaning. The
-   * default value for dblAccuracy is 1.0e-4. */
+  ///< accuracy for declaring a solution optimal
+  /**< The accuracy \f$ \epsilon \f$ of the stopping test: the iterations
+   * stop when \f$ | \underline{z} - \bar{z} | \le \epsilon | \bar{z} | \f$,
+   * and compute() returns kOK when, besides, or alternatively,
+   * \f$ | \underline{z} - \bar{z} | \le
+   *     \epsilon \max\{ 1 , \underline{z} \} \f$; the latter is a
+   * relative accuracy for a backward value \f$ \underline{z} \ge 1 \f$
+   * and an absolute one, \f$ | \underline{z} - \bar{z} | \le \epsilon
+   * \f$, below 1 (zero and negative values included). See #intNStepConv
+   * for the details. The default value for dblAccuracy is 1.0e-4. */
 
   dblLastAlgPar
   ///< first allowed new double parameter for derived classes
@@ -578,18 +653,31 @@ public:
 
   strRegressorsFilename = str_par_type_S::strLastAlgPar ,
   ///< name of the file that will store regressors
-  /**< Name of the file in which the regressors will be stored. The
-   * default value is "regressors.sddp". */
+  /**< Name of the binary archive (of the Geners library used by StOpt) in
+   * which StOpt writes, at the beginning of every compute(), the meshes of
+   * the regression of every stage [see #vintMeshDiscretization], and from
+   * which it reads them in the passes; it is written also when the mesh is
+   * empty (one cell). It is a work file of StOpt, not an output for the
+   * user, and it is prefixed by #strDirOUT. The default value is
+   * "regressors.sddp". */
 
   strCutsFilename ,
   ///< name of the file that will store the cuts
-  /**< Name of the file in which the cuts will be stored. The
-   * default value is "cuts.sddp". */
+  /**< Name of the binary archive in which StOpt writes the cuts that it
+   * computes in the backward passes and reads them back in the next passes;
+   * it is a work file of StOpt, rewritten by every compute(), which the
+   * SDDPSolver copies into the PolyhedralFunctions of the SDDPBlock. It is
+   * not the file of the future cost functions for the user, which is
+   * #strOutputFile. It is prefixed by #strDirOUT. The default value is
+   * "cuts.sddp". */
 
   strVisitedStatesFilename ,
   ///< name of the file that will store the visited states
-  /**< Name of the file in which the visited states will be stored.
-   * The default value is "visited_states.sddp". */
+  /**< Name of the binary archive in which StOpt writes the states visited
+   * by the forward passes, at which the next backward pass computes the
+   * cuts; it is a work file of StOpt, rewritten by every compute(), and it
+   * is prefixed by #strDirOUT. The default value is
+   * "visited_states.sddp". */
 
   strInnerBC ,
   ///< name of the file containing the default BlockConfig for the inner Block
@@ -658,9 +746,15 @@ public:
    * default, this is empty. */
 
   strDirOUT,
-  ///< path where the results are written
-  /**< this can be empty in that case results are
-   * written where solver is launched */
+  ///< prefix of the paths of every file written
+  /**< A string put, as it is, in front of the name of every file that the
+   * SDDPSolver writes: the three work files of StOpt (#strRegressorsFilename,
+   * #strCutsFilename, #strVisitedStatesFilename), the outputs
+   * #strOutputFile, #strStateFile and #strRandomCutsFile, and the logs of
+   * the sub-Solvers (#strSubSolverLogFilePrefix). No separator is added,
+   * hence a directory must be given with its final "/" (e.g., "out/");
+   * the directory is not created. By default it is empty, and the files are
+   * written in the current directory. */
 
   strLastAlgPar
   ///< first allowed new string parameter for derived classes
@@ -680,11 +774,24 @@ public:
 
   vintMeshDiscretization = vint_par_type_S::vintLastAlgPar ,
   ///< number of meshes in each direction
-  /**< The algorithmic parameter for setting the discretization of the meshes,
-   * which is a vector containing the number of meshes (number of steps) in
-   * each direction. The size of this vector must be equal to the dimension of
-   * a simulation particle and its i-th component contains the number of
-   * meshes (number of steps) at the i-th direction. */
+  /**< The number of cells of the mesh of the regression of StOpt in each
+   * direction of the simulation particle, i.e., of the random data of a
+   * stage as the ScenarioSimulator gives them to StOpt: if not empty, its
+   * size must be the dimension of the particle (or compute() throws
+   * std::logic_error), and its i-th entry \f$ m_i \f$ splits the range of
+   * the i-th component into \f$ m_i \f$ intervals, which StOpt chooses
+   * with about the same number of particles in each, hence the particles
+   * into \f$ \prod_i m_i \f$ cells (at the first stage, one cell). The
+   * cuts are then conditional: those of each cell are computed by a local
+   * linear regression on the particles of the cell (StOpt's
+   * LocalLinearRegressionForSDDP), and in a forward pass the
+   * PolyhedralFunction of a stage gets the cuts of the cell of the current
+   * particle, which replace all those added by StOpt (the cuts
+   * that were there before compute() are kept). If empty (the default),
+   * there is no regression: the cuts are the averages over the scenarios of
+   * the backward pass, which is right for stage-wise independent random
+   * data, and every PolyhedralFunction accumulates all the cuts found [see
+   * "The method and its sources" in the general notes]. */
 
   vintRepresentativePoolSize ,
   ///< Per-stage pool sizes for the representative scenario subset
@@ -1165,6 +1272,14 @@ public:
   *
   * - #intForwardSimulatorSeed: 93645
   *
+  * - #intRepresentativePoolSize: -1
+  *
+  * - #intForwardSolverIndex: 0
+  *
+  * - #intBackwardSolverIndex: 0
+  *
+  * - #intCutsOnChange: 2
+  *
   * For any other parameter, see Solver::get_dflt_int_par().
   *
   * @param par The parameter whose default value is desired.
@@ -1238,6 +1353,8 @@ public:
   *
   * - #vintMeshDiscretization: an empty vector
   *
+  * - #vintRepresentativePoolSize: an empty vector
+  *
   * For any other parameter, see Solver::get_dflt_vint_par().
   *
   * @param par The parameter whose default value is desired.
@@ -1264,6 +1381,8 @@ public:
   * - #vdblLastStageCuts: an empty vector
   *
   * - #vdblInitialState: an empty vector
+  *
+  * - #vdblScenarioLipschitz: an empty vector
   *
   * For any other parameter, see Solver::get_dflt_vdbl_par().
   *

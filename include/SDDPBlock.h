@@ -427,6 +427,11 @@ namespace SMSpp_di_unipi_it
  * (the closed convex hull of the epigraph). The cuts are then valid for the
  * value function of that relaxation, and the duals of the water balances,
  * which are rows of a subproblem, are those described in \ref ucbm_multi.
+ * The SDDP of SDDPSolver then converges to the value of the relaxed
+ * problem, a lower bound on that of the integer one; cuts that are tight
+ * for integer stages need a binary expansion of the state and the
+ * Lagrangian cuts of SDDiP [Zou, Ahmed and Sun, Math. Programming 175
+ * (2019), 461-502], which SDDPSolver does not compute.
  * Besides the three treatments of the non-state initial conditions listed
  * above, two things are not modeled. A UCBlock has a future value function on
  * the final volumes only, and therefore no other state is valued at the end
