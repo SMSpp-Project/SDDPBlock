@@ -32,6 +32,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- the documentation of `SDDPSolver` says what the method is and where it
+  comes from (Pereira and Pinto 1991, Birge 1985, Shapiro 2011, Philpott
+  and Guan 2008, StOpt), what the three work files of StOpt hold, what the
+  mesh of `vintMeshDiscretization` does to the cuts, and which Solvers
+  `intForwardSolverIndex` and `intBackwardSolverIndex` select; the lists of
+  the defaults name every parameter; that of `SDDPBlock` says that the cuts
+  of a relaxed integer stage are not those of SDDiP (Zou, Ahmed and Sun
+  2019); that of `ParallelSDDPSolver` says that its threads are those of
+  OpenMP, with no parameter of the Solver
+
 - the documentation of `SDDPSolver` says what moving the cuts after a
   change of the scenarios (`intCutsOnChange` 1) costs, i.e., that the
   amount, read from constants valid for every state, is far larger than the
@@ -54,6 +64,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   compiler [see `SMSppModule.cmake` of SMS++]; CMake 3.24 or later is needed
 
 ### Fixed
+
+- the documentation of `intNStepConv` and `dblAccuracy` of `SDDPSolver`
+  gives the two tests that decide the end: StOpt stops the iterations when
+  the gap divided by the forward value is at most `dblAccuracy`, or when the
+  curves cross, while `compute()` returns `kOK` also when the gap divided
+  by the maximum of 1 and the backward value is, hence `dblAccuracy` is an
+  absolute accuracy for a backward value below 1; it said that the gap was
+  divided by the upper bound only, and that the accuracy was relative
+
+- the documentation of `strDirOUT` of `SDDPSolver` says that it is put as
+  it is, with no separator, in front of every file that the Solver writes
+  (the work files of StOpt, the outputs and the logs of the sub-Solvers);
+  it said only "path where the results are written"
 
 - `SDDPSolver::compute()` throws `std::invalid_argument` when
   `intNbSimulForward`, `intNbSimulBackward` or `intNbSimulCheckForConv` is

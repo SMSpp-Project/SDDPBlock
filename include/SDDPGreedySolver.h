@@ -275,7 +275,8 @@ public:
    * follows. If this SDDPGreedySolver has a BlockSolverConfig associated with
    * that inner Block, then it is used to unregister the Solver(s) of that
    * inner Block. Otherwise, all Solver(s) of that inner Block are
-   * unregistered by a call to Block::unregister_Solvers(). */
+   * unregistered by a call to Block::unregister_Solvers(). The default
+   * value is 0 (the Solvers are kept). */
 
   intScenarioSeed ,
   ///< Seed for the random number engine that selects the scenarios
@@ -413,13 +414,15 @@ public:
   strInnerBC = str_par_type_S::strLastAlgPar ,
   ///< name of the file containing the default BlockConfig for the inner Block
   /**< Name of the file containing the default BlockConfig that will be
-   * applied to the inner Block of each BendersBFunction. */
+   * applied to the inner Block of each BendersBFunction. By default, this is
+   * empty (no BlockConfig is applied). */
 
   strInnerBSC ,
   ///< name of the file containing the default BlockSolverConfig for inner
   ///< Block
   /**< Name of the file containing the default BlockSolverConfig that will be
-   * applied to the inner Block of each BendersBFunction. */
+   * applied to the inner Block of each BendersBFunction. By default, this is
+   * empty (no BlockSolverConfig is applied). */
 
   strLoadCuts ,
   ///< name of the file out of which cuts will be loaded
@@ -443,7 +446,7 @@ public:
   strSimulationData ,
   ///< name of the file in which data from the simulation will be saved
   /**< This is the name of the file in which some data obtained during the
-   * simulation (i.e., the most recent call to compuet()), which includes
+   * simulation (i.e., the most recent call to compute()), which includes
    * subgradients and values of the objectives of the subproblems, initial
    * states, and scenarios, will be saved. At each stage (except the first
    * one), the subgradients of the objective function with respect to the
@@ -1973,7 +1976,7 @@ private:
 
  /// output the simulation data (if any)
  /** This function outputs the data obtained during the simulation (i.e., the
-  * most recent call to compuet()), which includes subgradients with respect
+  * most recent call to compute()), which includes subgradients with respect
   * to the initial and final states, objective values, initial states, and
   * scenarios, into the file with the given \p filename. The format of the
   * file will follow that specified in the description of #strSimulationData.
