@@ -225,6 +225,27 @@ StochasticBlock * SDDPBlock::get_sub_Block( Index stage ,
 /*------------ METHODS DESCRIBING THE BEHAVIOR OF AN SDDPBlock -------------*/
 /*--------------------------------------------------------------------------*/
 
+bool SDDPBlock::set_parameter_variables( const ParameterVector & p )
+{
+ if( v_polyhedral_functions.empty() )
+  return( false );
+
+ // Set the parameter Variable of all the PolyhedralFunction
+
+ for( auto pf : v_polyhedral_functions )
+  if( ! pf->set_parameter_variables( p ) )
+   throw( std::logic_error(
+     "SDDPBlock::set_parameter_variables: a PolyhedralFunction "
+     "does not support parameter Variable" ) );
+
+ v_p = p;
+
+ return( true );
+
+ }  // end( SDDPBlock::set_parameter_variables )
+
+/*--------------------------------------------------------------------------*/
+
 void SDDPBlock::add_cuts( PolyhedralFunction::MultiVector && A ,
                           PolyhedralFunction::RealVector && b , Index stage ,
                           Index sub_block_index ,

@@ -217,6 +217,41 @@ namespace SMSpp_di_unipi_it
  * \f$ z_{-1} \f$ of the first stage is "InitialState", unless the
  * vdblInitialState parameter of the Solver (SDDPSolver, SDDPGreedySolver)
  * is given.
+ * 
+ * \par Parameter Variables
+ *
+ * The PolyhedralFunction of each stage may also depend on a set of
+ * parameter Variables, whose values are assumed to be fixed while
+ * solving (1). In particular, denoting by \f$ p \in \mathbb{R}^q \f$
+ * the vector of their values, the constant term of each cut in (3)
+ * may depend affinely on \f$ p \f$, i.e.,
+ *
+ * \f[
+ *   \alpha_{t,j}( p ) = \bar{\alpha}_{t,j} + d_{t,j}^\top p \;,
+ *   \qquad j \in \mathcal{J}_t \;,
+ * \f]
+ *
+ * where \f$ \bar{\alpha}_{t,j} \f$ is the parameter-independent
+ * constant term of the cut and \f$ d_{t,j}^\top \f$ is the
+ * corresponding row of the matrix D of the PolyhedralFunction
+ * [see the GENERAL NOTES of PolyhedralFunction].
+ *
+ * The parameter Variables are not among the active Variables of
+ * the PolyhedralFunction and therefore do not contribute to the
+ * definition of the state \f$ z_t \f$ or to its size \f$ m_t \f$.
+ *
+ * The parameter Variables are provided to the SDDPBlock by means
+ * of set_parameter_variables(), which in turn provides them to
+ * all the PolyhedralFunction associated with its sub-Blocks. Hence,
+ * all the PolyhedralFunction share the same set of parameter
+ * Variables, in the same order, although each of them may have a
+ * different dependence on their values.
+ *
+ * Since changes in the values of ColVariable do not result in any
+ * Modification being issued, it is the responsibility of the caller
+ * to invoke update_from_parameters() whenever the values of the
+ * parameter Variables change. This in turn updates the effective
+ * constant terms of the PolyhedralFunction at all stages.
  *
  * \par Cuts
  *
@@ -1116,6 +1151,21 @@ public:
  }
 
 /*--------------------------------------------------------------------------*/
+ /// returns the number of parameter Variable of this SDDPBlock
+
+ [[nodiscard]] Index get_num_parameter_var( void ) const override {
+  return( v_p.size() );
+  }
+
+/*--------------------------------------------------------------------------*/
+ /// returns a pointer to the i-th parameter Variable of this SDDPBlock
+ /** The index \p i must be smaller than get_num_parameter_var(). */
+
+ [[nodiscard]] ColVariable * get_parameter_var( Index i ) const override {
+  return( v_p[ i ] );
+  }
+
+/*--------------------------------------------------------------------------*/
 
  /// returns the number of sub-Blocks for each stage
  /** This function returns the number of sub-Blocks for each stage.
@@ -1497,6 +1547,65 @@ public:
 /** @name Methods describing the behavior of an SDDPBlock
  * @{ */
 
+ /// sets the parameter Variable of this SDDPBlock
+ /** Sets the parameter Variable of this SDDPBlock and of all the
+  * PolyhedralFunction associated with its sub-Blocks, at all stages.
+  * The same set of parameter Variable, in the same order, is provided
+  * to each PolyhedralFunction by means of
+  * PolyhedralFunction::set_parameter_variables().
+  *
+  * Each PolyhedralFunction may have a different dependence on the
+  * parameter Variable, as specified by its own matrix D.
+  *
+  * This method is intended to be called during initialization, after
+  * deserialize() has been called and before any Observer relies on
+  * the current constant terms of the PolyhedralFunction.
+  *
+  * Subsequent changes in the values of the parameter Variable are
+  * handled by update_from_parameters().
+  *
+  * @param p The vector of pointers to the parameter Variable. The
+  *        ownership of the Variable remains with the caller, who
+  *        is responsible for ensuring that they remain valid for
+  *        as long as they are referenced by this SDDPBlock.
+  *
+  * @return true upon successful completion, false if this SDDPBlock
+  *         has no associated PolyhedralFunction. */
+
+ bool set_parameter_variables( const ParameterVector & p ) override;
+
+/*--------------------------------------------------------------------------*/
+ /// updates the SDDPBlock after changes in the parameter Variable
+ /** Updates all the PolyhedralFunction associated with the sub-Blocks
+  * of this SDDPBlock, at all stages, according to the current values
+  * of the parameter Variable provided by set_parameter_variables().
+  *
+  * Since changes in the values of ColVariable do not result in any
+  * Modification being issued, it is the responsibility of the caller
+  * to explicitly invoke this method whenever the values of the
+  * parameter Variable change.
+  *
+  * The actual update is performed by calling
+  * PolyhedralFunction::update_from_parameters() on each of the
+  * PolyhedralFunction, to whose documentation we refer for further
+  * details.
+  *
+  * If no parameter Variable have been provided, this method does
+  * nothing.
+  *
+  * @param issueMod which decides if and how the corresponding
+  *        Modification are issued, as described in Observer::make_par().
+  */
+
+ void update_from_parameters( ModParam issueMod = eModBlck ) override {
+  if( v_p.empty() )
+   return;
+
+  for( auto pf : v_polyhedral_functions )
+   pf->update_from_parameters( issueMod );
+  }
+
+/*--------------------------------------------------------------------------*/
  /// add cuts to a sub-Block at the given stage
  /** This function adds cuts to the sub-Block with index \p sub_block_index at
   * the given \p stage. The parameters must satisfy the following
@@ -1858,6 +1967,21 @@ protected:
   *   ( t * num_sub_blocks_per_stage + j ) * num_polyhedral_per_sub_block + i
   */
  std::vector< PolyhedralFunction * > v_polyhedral_functions;
+
+ /// Pointers to the parameter Variable of this SDDPBlock
+ /** This vector stores the pointers to the parameter Variable of this
+  * SDDPBlock, as provided by set_parameter_variables(). The same set
+  * of parameter Variable, in the same order, is shared by all the
+  * PolyhedralFunction associated with this SDDPBlock.
+  *
+  * Each PolyhedralFunction may have a different dependence on the
+  * parameter Variable, as specified by its own matrix D. In particular,
+  * the i-th entry of this vector corresponds to the i-th column of
+  * each nonempty matrix D.
+  *
+  * The parameter Variable are not owned by this SDDPBlock. */
+
+ ParameterVector v_p;
 
  /// Number of PolyhedralFunctions for each sub-Block
  Index num_polyhedral_per_sub_block = 1;
