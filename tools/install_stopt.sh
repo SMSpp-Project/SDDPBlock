@@ -3,10 +3,11 @@
 #    Install StOpt for SDDPBlock                                              #
 #                                                                             #
 #    SDDPBlock and SDDPSolver are built on the STochastic OPTimization        #
-#    library StOpt [see the README]. This script builds StOpt from the head   #
-#    of its branch, without its Python interface and its tests, under a       #
-#    prefix ($HOME/StOpt by default) and with no root; it is idempotent,      #
-#    building again only when the clone has moved:                            #
+#    library StOpt [see the README]. This script builds StOpt at its release  #
+#    7.1 (--version another one, e.g., --version=7.0), without its Python     #
+#    interface and its tests, under a prefix ($HOME/StOpt by default) and     #
+#    with no root; it is idempotent, building again only when the clone has   #
+#    moved:                                                                   #
 #                                                                             #
 #        ./install_stopt.sh [--prefix=<dir>] [--version=<ver>] [--jobs=<n>]   #
 #                           [--system] [--env-file=<file>]                    #
@@ -16,9 +17,9 @@
 #    (zlib, bzip2, and the timer, random and MPI libraries of Boost) and      #
 #    registers its library with ldconfig; on macOS it takes zlib and the MPI  #
 #    library of Boost from Homebrew. It accepts the arguments common to the   #
-#    installers of the modules of SMS++ (also --version and --backend, which  #
-#    it does not use), exits with 0 when StOpt is there, 1 on failure, 2 on a #
-#    wrong argument, and 3 out of Linux and macOS, and writes the prefix      #
+#    installers of the modules of SMS++ (also --backend, which it does not    #
+#    use), exits with 0 when StOpt is there, 1 on failure, 2 on a wrong       #
+#    argument, and 3 out of Linux and macOS, and writes the prefix            #
 #    (StOpt_ROOT) and the directory of its library (LIBDIR) into the          #
 #    --env-file.                                                              #
 #                                                                             #
@@ -31,7 +32,7 @@ set -Eeuo pipefail
 # ----- BEGIN smspp installer helpers --------------------------------------- #
 # The same in every tools/install_*.sh of the modules of SMS++, as the CI of  #
 # the umbrella checks: the version marker, the set-aside of an installation   #
-# replaced, and the clone that follows a repository.                          #
+# replaced, and the clone at a pinned reference.                              #
 # --------------------------------------------------------------------------- #
 
 # the installation that an error puts back [see set_aside], and the one that
@@ -94,12 +95,11 @@ mark_version() {
   SMSPP_NEW=""
 }
 
-# Clone the repository $1 into $2, or bring the clone up to date, and say
-# whether there is something new to build (0) or not (1): with a pattern $3
-# (an extended regular expression) the clone goes to the latest tag that
-# matches it, otherwise it follows its branch
-git_latest() {
-  local url=$1 dir=$2 pattern=${3:-} fresh=0 before after tag
+# Clone the repository $1 into $2, or bring the clone to the reference $3 (a
+# tag or a commit, the pin of the installer, which --version overrides),
+# and say whether there is something new to build (0) or not (1)
+git_at() {
+  local url=$1 dir=$2 ref=$3 fresh=0 before after
   read_only "$dir" && return 1
   if [ ! -d "$dir/.git" ]; then
     SMSPP_NEW=$dir
@@ -107,13 +107,11 @@ git_latest() {
     fresh=1
   fi
   before=$(git -C "$dir" rev-parse HEAD)
-  if [ -n "$pattern" ]; then
+  if ! git -C "$dir" rev-parse -q --verify "${ref}^{commit}" > /dev/null
+  then
     git -C "$dir" fetch -q --tags --force origin
-    tag=$(git -C "$dir" tag --sort=-v:refname | grep -E "$pattern" | head -1)
-    [ -n "$tag" ] && git -C "$dir" checkout -q "$tag"
-  elif [ "$fresh" -eq 0 ]; then
-    git -C "$dir" pull -q --ff-only
   fi
+  git -C "$dir" checkout -q --detach "${ref}^{commit}"
   git -C "$dir" submodule update -q --init --recursive
   after=$(git -C "$dir" rev-parse HEAD)
   SMSPP_NEW=""
@@ -158,17 +156,20 @@ if [ "$os" != "Linux" ] && [ "$os" != "Darwin" ]; then
   echo "StOpt is not installed on ${os}." >&2
   exit 3
 fi
+# the latest release, which the recipes of SMS++ pin as well [see
+# packaging/third_party.py of the umbrella, whose bump moves both]
+version=${version:-7.1}
 prefix=${prefix:-$HOME/StOpt}
 prefix=${prefix%/}
 mkdir -p "$(dirname "$prefix")"
 
-# git_latest, with a new clone left as what an error removes [see
+# git_at, with a new clone left as what an error removes [see
 # smspp_restore] until this run ends, so that a build of it that fails is
 # made again by the next run
 follow() {
   local keep=$SMSPP_NEW fresh=0 rc=0
   [ -d "$2/.git" ] || fresh=1
-  git_latest "$@" || rc=$?
+  git_at "$@" || rc=$?
   SMSPP_NEW=$keep
   if [ "$fresh" -eq 1 ]; then
     SMSPP_NEW=$2
@@ -176,7 +177,7 @@ follow() {
   return "$rc"
 }
 
-echo "Installing or updating StOpt..."
+echo "Installing or updating StOpt ${version}..."
 if [ "$os" = "Linux" ]; then
   if [ "$system" -eq 1 ]; then
     # StOpt looks for BZip2 too, which the COIN-OR packages used to bring
@@ -186,7 +187,8 @@ if [ "$os" = "Linux" ]; then
 else
   brew install zlib boost-mpi
 fi
-if follow https://gitlab.com/stochastic-control/StOpt.git "$prefix"; then
+if follow https://gitlab.com/stochastic-control/StOpt.git "$prefix" \
+          "v${version}"; then
   cd "$prefix"
   cmake -S . -B build -DBUILD_PYTHON=OFF -DBUILD_TEST=OFF \
         -DCMAKE_INSTALL_PREFIX="$prefix"
@@ -197,7 +199,7 @@ if follow https://gitlab.com/stochastic-control/StOpt.git "$prefix"; then
     ldconfig
   fi
 else
-  echo "StOpt already up to date."
+  echo "StOpt already at ${version}."
 fi
 env_out StOpt_ROOT "$prefix"
 env_out LIBDIR "${prefix}/lib"
