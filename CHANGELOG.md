@@ -33,6 +33,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- the weight of the Variable of a `Block` is its constraints weight
+  [see `Block::set_constraints_weight()`]: `SDDPSolver`, `SDDPGreedySolver`
+  and `SDDPSimulationSolver` say that they apply it by
+  `handles_constraints_weight()`
+
 - the documentation of `SDDPSolver` says what the method is and where it
   comes from (Pereira and Pinto 1991, Birge 1985, Shapiro 2011, Philpott
   and Guan 2008, StOpt), what the three work files of StOpt hold, what the
