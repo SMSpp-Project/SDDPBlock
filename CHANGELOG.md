@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `intAcceptStop` of `SDDPSolver`: with 1, a backward pass takes the cut of
+  a problem of a stage whose Solver has stopped at its limit on the
+  iterations or on the time (kStopIter, kStopTime), if the BendersBFunction
+  has a diagonal linearization and the bound its constant is made of is
+  finite, in place of ending compute() with an exception; such a cut is
+  valid when the bound and the dual solution describe the same dual point,
+  as a CDASolver ensures after these two returns. Each one is written on
+  the log and counted by `get_number_accepted_stops()`; 0, the default,
+  keeps the exception, and the forward passes are unchanged
+
 - `tools/install_stopt.sh`, which builds StOpt at its release 7.1 (that of
   the recipes of SMS++, `--version` another one) under `$HOME/StOpt` by
   default, in place of the code of `INSTALL.sh` of the umbrella, which calls

@@ -33,6 +33,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <numeric>
 #include <Eigen/Core>
 
@@ -403,6 +404,7 @@ int SDDPSolver::compute( bool changedvars ) {
 
  f_num_solves[ 0 ] = 0;
  f_num_solves[ 1 ] = 0;
+ f_num_accepted_stops = 0;
 
  handle_scenario_change();
 
@@ -1235,6 +1237,27 @@ double SDDPSolver::solve( SDDPBlock::Index stage ,
  ++f_num_solves[ is_forward ? 1 : 0 ];
 
  auto status = benders_function->compute();
+
+ // in a backward pass, a Solver stopped at a limit may give the cut all the
+ // same, if it has the bound its constant is made of [see intAcceptStop]
+ if( ( ! is_forward ) && f_accept_stop &&
+     ( ( status == kStopIter ) || ( status == kStopTime ) ) &&
+     benders_function->has_linearization( true ) ) {
+  auto inner = benders_function->get_solver();
+  const double bound =
+   ( benders_function->get_inner_block()->get_objective_sense() ==
+     Objective::eMin ) ? inner->get_lb() : inner->get_ub();
+  if( std::isfinite( bound ) ) {
+   // the stop is read as an inexact solution from here on
+   ++f_num_accepted_stops;
+   if( f_log )
+    *f_log << ( "SDDPSolver::solve: the Solver of stage " +
+                std::to_string( stage ) + " stopped at its limit on the " +
+                ( status == kStopIter ? "iterations" : "time" ) +
+                ", its cut is taken\n" );
+   status = kLowPrecision;
+   }
+  }
 
  if( status != kOK && status != kLowPrecision ) {
   // No feasible solution has been found

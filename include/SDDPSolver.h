@@ -607,6 +607,26 @@ public:
    * See "Cuts after a change of the scenarios" in the notes of the class.
    * The default value is 2. */
 
+  intAcceptStop ,
+  ///< Whether a backward pass takes the cut of a Solver stopped at a limit
+  /**< If 0 (the default), a problem of a stage whose Solver returns anything
+   * but kOK or kLowPrecision ends compute() with an exception, as all the
+   * others. If 1, in the backward passes only, a Solver that has stopped
+   * at its limit on the iterations or on the time (kStopIter or kStopTime)
+   * gives the cut all the same, provided that the BendersBFunction has a
+   * diagonal linearization and that the bound of the Solver its constant
+   * is made of (the lower one for a minimization) is finite. Such a cut is
+   * valid, if weaker than that of an optimal solution, when the bound and
+   * the dual solution of the Solver describe the same dual point, which a
+   * CDASolver ensures after kStopIter and kStopTime [see
+   * CDASolver::get_dual_solution()]: e.g., the dual function of a
+   * LagrangianDualSolver at any multipliers, with the subgradient of the
+   * components solved at the same ones, is below the value of the stage.
+   * The forward passes, which need the value and the solution of the
+   * stage, still accept kOK and kLowPrecision only. Each cut so taken
+   * writes a warning on the log, and get_number_accepted_stops() counts
+   * them. Since SMS++ 0.9.0. */
+
   intLastAlgPar
   ///< First allowed new double parameter for derived classes
   /**< Convenience value for easily allow derived classes
@@ -946,6 +966,8 @@ public:
   *
   * - #intCutsOnChange
   *
+  * - #intAcceptStop
+  *
   * Please refer to the #int_par_type_SDDP_S enumeration for a
   * detailed description of each of them.
   *
@@ -983,6 +1005,12 @@ public:
                                    "must be 0, 1 or 2, not " +
                                    std::to_string( value ) ) );
     f_cuts_on_change = value; return;
+   case( intAcceptStop ):
+    if( ( value < 0 ) || ( value > 1 ) )
+     throw( std::invalid_argument( "SDDPSolver::set_par: intAcceptStop "
+                                   "must be 0 or 1, not " +
+                                   std::to_string( value ) ) );
+    f_accept_stop = value; return;
   }
   Solver::set_par( par , value );
  }
@@ -1280,6 +1308,8 @@ public:
   *
   * - #intCutsOnChange: 2
   *
+  * - #intAcceptStop: 0
+  *
   * For any other parameter, see Solver::get_dflt_int_par().
   *
   * @param par The parameter whose default value is desired.
@@ -1302,6 +1332,7 @@ public:
    case( intForwardSolverIndex ): return( 0 );
    case( intBackwardSolverIndex ): return( 0 );
    case( intCutsOnChange ): return( 2 );
+   case( intAcceptStop ): return( 0 );
    }
   return( Solver::get_dflt_int_par( par ) );
   }
@@ -1430,6 +1461,7 @@ public:
    case( intForwardSolverIndex ): return( f_forward_Solver_index );
    case( intBackwardSolverIndex ): return( f_backward_Solver_index );
    case( intCutsOnChange ): return( f_cuts_on_change );
+   case( intAcceptStop ): return( f_accept_stop );
    }
   return( Solver::get_dflt_int_par( par ) );
   }
@@ -1543,6 +1575,7 @@ public:
   if( name == "intForwardSolverIndex" ) return( intForwardSolverIndex );
   if( name == "intBackwardSolverIndex" ) return( intBackwardSolverIndex );
   if( name == "intCutsOnChange" ) return( intCutsOnChange );
+  if( name == "intAcceptStop" ) return( intAcceptStop );
   return( Solver::int_par_str2idx( name ) );
   }
 
@@ -1637,7 +1670,7 @@ public:
      "intNbSimulBackward" , "intNbSimulForward" , "intOutputFrequency" ,
      "intFirstStageScenarioId" , "intForwardSimulatorSeed" ,
      "intRepresentativePoolSize" , "intForwardSolverIndex" ,
-     "intBackwardSolverIndex" , "intCutsOnChange" };
+     "intBackwardSolverIndex" , "intCutsOnChange" , "intAcceptStop" };
 
   if( idx >= int_par_type_S::intLastAlgPar && idx < intLastAlgPar )
    return( parameter_names[ idx - int_par_type_S::intLastAlgPar ] );
@@ -1944,6 +1977,19 @@ public:
 
  long get_number_solves( bool forward ) const {
   return( f_num_solves[ forward ? 1 : 0 ] );
+  }
+
+/*--------------------------------------------------------------------------*/
+ /// returns the number of cuts taken at a limit by the last compute()
+ /** This function returns the number of problems of the stages that the
+  * backward passes of the last call to compute() have taken the cut of
+  * although their Solver had stopped at its limit on the iterations or on
+  * the time [see #intAcceptStop]. Since SMS++ 0.9.0.
+  *
+  * @return The number of such cuts. */
+
+ long get_number_accepted_stops( void ) const {
+  return( f_num_accepted_stops );
   }
 
 /*--------------------------------------------------------------------------*/
@@ -2672,6 +2718,7 @@ private:
   first_stage_scenario_index = get_dflt_int_par( intFirstStageScenarioId );
   representative_pool_size = get_dflt_int_par( intRepresentativePoolSize );
   f_cuts_on_change = get_dflt_int_par( intCutsOnChange );
+  f_accept_stop = get_dflt_int_par( intAcceptStop );
 
   // double
 
@@ -2738,6 +2785,12 @@ private:
 
  /// the numbers of problems of the stages solved by the last compute()
  std::array< std::atomic< long > , 2 > f_num_solves = { 0 , 0 };
+
+ /// whether a backward pass takes the cut at a limit [see intAcceptStop]
+ int f_accept_stop = 0;
+
+ /// the cuts taken at a limit by the last compute() [see intAcceptStop]
+ std::atomic< long > f_num_accepted_stops = 0;
 
 /*--------------------------------------------------------------------------*/
 
