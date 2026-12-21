@@ -43,6 +43,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `tools/install_stopt.sh` takes the latest release of StOpt at run time, and
+  the fallback of its record of `deps.tsv` of the umbrella when the latest
+  cannot be read, in place of the version written in it
+
 - breaking: the weight of the Variable of a `Block` is renamed its
   constraints weight [see `Block::set_constraints_weight()`], with no alias
   for the old names: `SDDPSolver`, `SDDPGreedySolver`

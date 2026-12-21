@@ -99,7 +99,7 @@ SMS++ lists. What follows is about building it yourself.
   which in turn requires the "core SMS++"
 
 - [STochastic OPTimization library (StOpt)](https://gitlab.com/stochastic-control/StOpt):
-  `tools/install_stopt.sh` builds its release 7.1 (or the one of
+  `tools/install_stopt.sh` builds its latest release (or the one of
   `--version`) under `$HOME/StOpt` or the `--prefix` given, on Linux and
   macOS (on Windows it comes from vcpkg); the installation scripts of the
   umbrella call it.
