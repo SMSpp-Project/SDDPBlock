@@ -33,8 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- the weight of the Variable of a `Block` is its constraints weight
-  [see `Block::set_constraints_weight()`]: `SDDPSolver`, `SDDPGreedySolver`
+- breaking: the weight of the Variable of a `Block` is renamed its
+  constraints weight [see `Block::set_constraints_weight()`], with no alias
+  for the old names: `SDDPSolver`, `SDDPGreedySolver`
   and `SDDPSimulationSolver` say that they apply it by
   `handles_constraints_weight()`
 
