@@ -635,6 +635,12 @@ public:
 
 /*--------------------------------------------------------------------------*/
 
+ using CDASolver::set_par;  // restore the hidden overloaded methods
+ using CDASolver::get_int_par;
+ using CDASolver::get_str_par;
+ using CDASolver::get_vint_par;
+ using CDASolver::get_vdbl_par;
+
  /// set a given integer (int) numerical parameter
  /** Set a given integer (int) numerical parameter. Besides
   * considering the integer parameters defined in #int_par_type_S,

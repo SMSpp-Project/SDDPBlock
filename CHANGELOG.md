@@ -86,6 +86,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `SDDPSolver` and `SDDPGreedySolver` keep in view all the `set_par()` and
+  `get_*_par()` of their base, by index and by name, which those they
+  redefine hid when the class is the static type of the call (e.g.,
+  `set_par( "intMaxIter" , 5 )` did not compile); a double given by index to
+  a `SDDPGreedySolver`, which only redefines the int version of the scalars,
+  was converted to int
+
 - the documentation of `intNStepConv` and `dblAccuracy` of `SDDPSolver`
   gives the two tests that decide the end: StOpt stops the iterations when
   the gap divided by the forward value is at most `dblAccuracy`, or when the

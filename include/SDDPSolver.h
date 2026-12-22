@@ -939,6 +939,13 @@ public:
 /** @name Other initializations
  *  @{ */
 
+ using Solver::set_par;  // restore the hidden overloaded methods
+ using Solver::get_int_par;
+ using Solver::get_dbl_par;
+ using Solver::get_str_par;
+ using Solver::get_vint_par;
+ using Solver::get_vdbl_par;
+
  /// set a given integer (int) numerical parameter
  /** Set a given integer (int) numerical parameter. Besides
   * considering the integer parameters defined in #int_par_type_S,
