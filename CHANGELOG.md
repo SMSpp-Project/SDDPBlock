@@ -43,6 +43,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `tools/install_stopt.sh` and `.ps1` take `--toolchain` (`-Toolchain`),
+  the toolchain of `toolchains.tsv` of the umbrella that `INSTALL.sh` and
+  `INSTALL.ps1` give them (by default the one of the system): StOpt is
+  built with its compiler, and the libraries it looks for (`zlib`,
+  `libbz2` and `boost-mpi` of `packages.tsv` of the umbrella) are installed
+  by its package manager, in place of the calls to apt and Homebrew of the
+  script; `.ps1` refuses an argument that is none of its parameters, which
+  it took by position
+
 - `tools/install_stopt.sh` takes the latest release of StOpt at run time, and
   the fallback of its record of `deps.tsv` of the umbrella when the latest
   cannot be read, in place of the version written in it

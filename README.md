@@ -102,7 +102,10 @@ SMS++ lists. What follows is about building it yourself.
   `tools/install_stopt.sh` builds its latest release (or the one of
   `--version`) under `$HOME/StOpt` or the `--prefix` given, on Linux and
   macOS (on Windows it comes from vcpkg); the installation scripts of the
-  umbrella call it.
+  umbrella call it, with `--toolchain`, a record of `toolchains.tsv` of the
+  umbrella, whose compiler builds StOpt and whose package manager installs
+  the libraries it looks for, as the records of `packages.tsv` of the
+  umbrella say.
 
 ### Build and install with CMake
 
