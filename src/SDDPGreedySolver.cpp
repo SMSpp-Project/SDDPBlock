@@ -418,9 +418,11 @@ int SDDPGreedySolver::compute( bool changedvars ) {
 
  // Possibly lock the SDDPBlock
 
- auto owned = f_Block->is_owned_by( f_id );        // check if already locked
- if( ( ! owned ) && ( ! f_Block->lock( f_id ) ) )  // if not try to lock
-  return( kBlockLocked );                          // return error on failure
+ // the SDDPBlock is unlocked however this method is left, also by an
+ // exception
+ BlockLock lck( f_Block , f_id );  // lock it, if not owned already
+ if( ! lck )
+  return( kBlockLocked );          // return error on failure
 
  process_outstanding_Modification();
 
@@ -554,8 +556,7 @@ int SDDPGreedySolver::compute( bool changedvars ) {
 
  // Unlock the SDDPBlock
 
- if( ! owned )              // if the Block was actually locked
-  f_Block->unlock( f_id );  // unlock it
+ lck.unlock();  // unlock it, if it was actually locked
 
  // Has a feasible solution been found?
 

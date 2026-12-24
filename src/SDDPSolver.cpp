@@ -424,9 +424,11 @@ int SDDPSolver::compute( bool changedvars ) {
 
  // Possibly lock the SDDPBlock
 
- auto owned = f_Block->is_owned_by( f_id );        // check if already locked
- if( ( ! owned ) && ( ! f_Block->lock( f_id ) ) )  // if not try to lock
-  return( kBlockLocked );                          // return error on failure
+ // the SDDPBlock is unlocked however this method is left, also by an
+ // exception
+ BlockLock lck( f_Block , f_id );  // lock it, if not owned already
+ if( ! lck )
+  return( kBlockLocked );          // return error on failure
 
  process_outstanding_Modification();
 
@@ -446,15 +448,12 @@ int SDDPSolver::compute( bool changedvars ) {
                        sddp_optimizer->get_number_simulations_backward() ) ,
          std::pair< const char * , int >( "intNbSimulCheckForConv" ,
                        number_simulations_for_convergence ) } )
-  if( number > num_scenarios ) {
-   if( ! owned )
-    f_Block->unlock( f_id );
+  if( number > num_scenarios )
    throw( std::invalid_argument(
     std::string( "SDDPSolver::compute: " ) + name + " is " +
     std::to_string( number ) + ", but the simulations are drawn without "
     "replacement among the " + std::to_string( num_scenarios ) +
     " scenarios of the SDDPBlock" ) );
-   }
 
  const auto time_horizon = get_time_horizon();
 
@@ -716,8 +715,7 @@ int SDDPSolver::compute( bool changedvars ) {
 
  // Unlock the SDDPBlock
 
- if( ! owned )              // if the Block was actually locked
-  f_Block->unlock( f_id );  // unlock it
+ lck.unlock();  // unlock it, if it was actually locked
 
  // Retrieve the backward and forward values
 
