@@ -154,6 +154,16 @@ int SDDPSimulationSolver::compute( bool changedvars )
   throw( std::logic_error( "SDDPSimulationSolver::compute: the Block is not "
                            "an SDDPBlock" ) );
 
+ // the SDDPBlock is lock()-ed, unless the identity of this Solver owns it
+ // already, as long as it is changed (the cuts of the training) and read
+ // (its image): the copies on which the scenarios are simulated are made
+ // out of the image, and need it no longer. One that cannot be locked is
+ // reported by the return value, and one that is locked is given back
+ // however this method is left
+ BlockLock lck( f_Block , f_id );
+ if( ! lck )
+  return( kBlockLocked );
+
  if( sddp_block->get_num_sub_blocks_per_stage() != 1 )
   throw( std::logic_error( "SDDPSimulationSolver::compute: the SDDPBlock "
                            "has " + std::to_string(
@@ -200,6 +210,7 @@ int SDDPSimulationSolver::compute( bool changedvars )
                            "has no scenario" ) );
 
  const SimulationImage simulation_image( sddp_block );
+ lck.unlock();
 
  int status = kOK;
  bool interrupt = false;

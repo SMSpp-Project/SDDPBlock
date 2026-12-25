@@ -145,13 +145,18 @@ public:
   * \p changedvars is true (the data of the stages, the investment say, have
   * changed, and the cuts with them). Then every scenario is simulated [see
   * the class description], the events of type eEverySolution being called
-  * after each of them.
+  * after each of them. The SDDPBlock is lock()-ed, unless the identity of
+  * this Solver owns it already [see Block::is_owned_by()], during the
+  * training and until its image is taken, the scenarios being simulated on
+  * copies made out of the image; the SDDPGreedySolver and the SDDPSolver
+  * have its identity lent meanwhile.
   *
   * @return kOK if the training succeeded (an iteration limit is a failure:
   *         there is no policy to simulate) and every scenario has been
   *         simulated; otherwise the status of the first Solver that failed,
   *         or that of the event handler that asked to stop, kError if it
-  *         was not one of the "stop" ones. */
+  *         was not one of the "stop" ones; kBlockLocked if the SDDPBlock
+  *         cannot be locked. */
 
  int compute( bool changedvars = true ) override;
 

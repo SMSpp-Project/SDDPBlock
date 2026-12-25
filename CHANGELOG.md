@@ -99,6 +99,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `SDDPSimulationSolver::compute()` `lock()`s the `SDDPBlock` by a
+  `BlockLock`, unless its identity owns it already, as `Block.h` asks of a
+  `Solver` that changes its `Block`, during the training, which changes the cuts, and until its
+  image is taken, the scenarios being simulated on copies made out of the
+  image; the `SDDPSolver` and the `SDDPGreedySolver`, which have its
+  identity lent meanwhile, therefore find it owned, and it returns
+  `kBlockLocked` if the `SDDPBlock` cannot be locked
+
 - `compute()` of `SDDPSolver`, and so of `ParallelSDDPSolver`, of
   `SDDPGreedySolver` and of `SDDPSimulationSolver` holds the mutex of the
   Solver, as the other Solver of SMS++ do, so that two calls from different
