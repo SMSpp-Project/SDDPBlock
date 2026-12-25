@@ -143,21 +143,24 @@ void SDDPGreedySolver::set_ComputeConfig( const ComputeConfig * scfg )
    // A BlockSolverConfig must have been provided.
    if( ! ( block_solver_config =
            dynamic_cast< BlockSolverConfig * >( config->f_value[ 1 ] ) ) )
-    throw( std::invalid_argument( "SDDGreedyPSolver::set_ComputeConfig: The "
+    throw( std::invalid_argument( "SDDPGreedySolver::set_ComputeConfig: The "
                                   "second element of the extra Configuration "
                                   "is not a BlockSolverConfig" ) );
    }
 
-  if( config->f_value.size() >= 3 && config->f_value[ 2 ] )
+  if( config->f_value.size() >= 3 && config->f_value[ 2 ] ) {
    // A Configuration for get_var_solution() of the Solver attached to the
    // inner Blocks.
+   delete f_get_var_solution_config;
    f_get_var_solution_config = config->f_value[ 2 ]->clone();
+   }
 
-
-  if( config->f_value.size() >= 4 && config->f_value[ 3 ] )
+  if( config->f_value.size() >= 4 && config->f_value[ 3 ] ) {
    // A Configuration for get_dual_solution() of the Solver attached to the
    // inner Blocks.
+   delete f_get_dual_solution_config;
    f_get_dual_solution_config = config->f_value[ 3 ]->clone();
+   }
   }
  else {
   // The extra Configuration must be either a BlockConfig or a

@@ -99,6 +99,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `SDDPGreedySolver::set_ComputeConfig()` deletes the Configurations for
+  `get_var_solution()` and `get_dual_solution()` of the inner Solver before
+  cloning the new ones, as `SDDPSolver` does, which leaked the previous ones
+  at every call; the message of its exception on the second element of the
+  extra Configuration names `SDDPGreedySolver`, not `SDDGreedyPSolver`
+
 - `ParallelSDDPSolver`: a thread that finds no sub-Block available waits on
   a condition variable that `unlock()` notifies, while it polled the
   sub-Blocks with a `std::this_thread::sleep_for()` of zero seconds, i.e.,
