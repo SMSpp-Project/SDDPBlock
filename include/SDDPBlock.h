@@ -42,6 +42,8 @@
 #include "StOpt/sddp/SimulatorSDDPBase.h"
 
 #include <atomic>
+#include <stdexcept>
+#include <string>
 
 /*--------------------------------------------------------------------------*/
 /*----------------------------- NAMESPACE ----------------------------------*/
@@ -1837,10 +1839,10 @@ public:
    get_sub_Block( stage , sub_block_index )->set_data( sub_scenario );
   }
   catch( const std::exception & e ) {
-   std::cout << "SDDPBlock::set_scenario: exception while setting scenario "
-             << scenario_id << " of stage " << stage << ".\n"
-             << e.what() << std::endl;
-   std::exit( EXIT_FAILURE );
+   throw( std::runtime_error( "SDDPBlock::set_scenario: exception while "
+                              "setting scenario " +
+                              std::to_string( scenario_id ) + " of stage " +
+                              std::to_string( stage ) + ": " + e.what() ) );
   }
  }
 

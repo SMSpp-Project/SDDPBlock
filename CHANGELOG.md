@@ -99,6 +99,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of the `SDDPBlock` back also when they throw (say, on cuts of the wrong
   size), which left it locked forever (by the `BlockLock` of SMS++)
 
+- `SDDPBlock::set_scenario()` throws `std::runtime_error`, with the scenario,
+  the stage and the message of the exception of `set_data()`, instead of
+  ending the process with `std::exit( EXIT_FAILURE )`, so that the caller
+  can handle it
+
 - `ParallelSDDPSolver` reads in `is_scenario_set()` the scenario set in a
   sub-Block inside the same critical section where `lock()` resizes and
   `unlock()` writes it, while the read outside it was a data race with the
