@@ -294,11 +294,19 @@ void ParallelSDDPSolver::ParallelSDDPOptimizer::unlock
 
 bool ParallelSDDPSolver::ParallelSDDPOptimizer::is_scenario_set
 ( Index stage , Index sub_block_index , Index scenario_index ) const {
- if( scenario_currently_set.empty() ||
-     scenario_currently_set[ stage ].empty() )
-  return( false );
- return( scenario_currently_set[ stage ][ sub_block_index ] ==
-         scenario_index );
+ // read in the same critical section where lock() resizes and unlock()
+ // writes scenario_currently_set, which other threads do meanwhile
+ bool is_set = false;
+
+#pragma omp critical (ParallelSDDPSolver)
+ {
+  if( ( ! scenario_currently_set.empty() ) &&
+      ( ! scenario_currently_set[ stage ].empty() ) )
+   is_set = ( scenario_currently_set[ stage ][ sub_block_index ] ==
+              scenario_index );
+ } // end omp critical (ParallelSDDPSolver)
+
+ return( is_set );
 }
 
 /*--------------------------------------------------------------------------*/

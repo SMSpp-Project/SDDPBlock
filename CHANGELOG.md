@@ -95,6 +95,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `ParallelSDDPSolver` reads in `is_scenario_set()` the scenario set in a
+  sub-Block inside the same critical section where `lock()` resizes and
+  `unlock()` writes it, while the read outside it was a data race with the
+  other threads
+
 - `SDDPSolver::process_outstanding_Modification()` and that of
   `SDDPGreedySolver` take the queue of the `Modification` under `f_mod_lock`
   by a scoped lock and destroy what it held with the lock given back, while
