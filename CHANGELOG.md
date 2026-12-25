@@ -43,6 +43,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- the active lock on the queue of the `Modification` is taken by the
+  `FlagLock` of SMS++, which does the same, rather than by a private copy of
+  it (`ModLock`)
+
 - `tools/install_stopt.sh` and `.ps1` take `--toolchain` (`-Toolchain`),
   the toolchain of `toolchains.tsv` of the umbrella that `INSTALL.sh` and
   `INSTALL.ps1` give them (by default the one of the system): StOpt is
