@@ -95,6 +95,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `SDDPSolver::process_outstanding_Modification()` and that of
+  `SDDPGreedySolver` take the queue of the `Modification` under `f_mod_lock`
+  by a scoped lock and destroy what it held with the lock given back, while
+  they cleared it without the lock, racing with `add_Modification()` of
+  another thread
+
+- `SDDPBlock::store_random_cut()` reads whether the random cuts are
+  initialized from an atomic flag, with acquire and release, while the
+  plain `bool` read outside the critical section that initializes them was
+  a data race, and a thread could see the flag set before the random cuts
+
 - `SDDPSolver` and `SDDPGreedySolver` keep in view all the `set_par()` and
   `get_*_par()` of their base, by index and by name, which those they
   redefine hid when the class is the static type of the call (e.g.,

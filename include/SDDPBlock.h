@@ -41,6 +41,8 @@
 #include "StochasticBlock.h"
 #include "StOpt/sddp/SimulatorSDDPBase.h"
 
+#include <atomic>
+
 /*--------------------------------------------------------------------------*/
 /*----------------------------- NAMESPACE ----------------------------------*/
 /*--------------------------------------------------------------------------*/
@@ -1621,7 +1623,7 @@ public:
 
  void remove_random_cuts() {
   random_cuts.resize( boost::extents[ 0 ][ 0 ] );
-  f_random_cuts_initialized = false;
+  f_random_cuts_initialized.store( false , std::memory_order_release );
   }
 
 /*--------------------------------------------------------------------------*/
@@ -1941,7 +1943,11 @@ protected:
  boost::multi_array< PolyhedralFunction , 2 > random_cuts;
 
  /// It indicates whether the random cuts have been initialized
- bool f_random_cuts_initialized = false;
+ /** The flag is read by store_random_cut() outside the critical section
+  * that initializes the random cuts, hence it is atomic: the store with
+  * release that follows the initialization is seen by the load with acquire
+  * of another thread together with the random cuts it has built. */
+ std::atomic< bool > f_random_cuts_initialized{ false };
 
 /*--------------------------------------------------------------------------*/
 /*--------------------- PRIVATE PART OF THE CLASS --------------------------*/
@@ -2061,7 +2067,7 @@ private:
   return( sub_Block );
  }
 
- /*--------------------------------------------------------------------------*/
+/*--------------------------------------------------------------------------*/
 
  /// initializes the structure that stores the random cuts
  void initialize_random_cuts();

@@ -33,6 +33,7 @@
 #include "SDDPSolver.h"
 #include "StochasticBlock.h"
 
+#include <atomic>
 #include <fstream>
 #include <sstream>
 #include <iomanip>
@@ -42,6 +43,33 @@
 /*--------------------------------------------------------------------------*/
 
 using namespace SMSpp_di_unipi_it;
+
+/*--------------------------------------------------------------------------*/
+
+namespace {
+
+/// a scoped active lock on f_mod_lock
+/** It spins on the flag until it sets it and clears it when it is destroyed,
+ * so that the flag is given back however the scope is left, also by an
+ * exception. */
+
+class ModLock {
+ public:
+  explicit ModLock( std::atomic_flag & flag ) : f_flag( flag ) {
+   while( f_flag.test_and_set( std::memory_order_acquire ) )
+    ;
+   }
+
+  ModLock( const ModLock & ) = delete;
+  ModLock & operator=( const ModLock & ) = delete;
+
+  ~ModLock() { f_flag.clear( std::memory_order_release ); }
+
+ private:
+  std::atomic_flag & f_flag;  ///< the flag that is held
+ };
+
+}  // end( anonymous namespace )
 
 /*--------------------------------------------------------------------------*/
 /*----------------------------- STATIC MEMBERS -----------------------------*/
@@ -864,7 +892,14 @@ void SDDPGreedySolver::set_state( const std::vector< double > & state ,
 /*--------------------------------------------------------------------------*/
 
 void SDDPGreedySolver::process_outstanding_Modification() {
- v_mod.clear();
+ // the queue is taken under f_mod_lock, since add_Modification() may push
+ // into it from another thread meanwhile, and the Modification it held are
+ // destroyed with the lock given back
+ decltype( v_mod ) mods;
+ {
+  ModLock lck( f_mod_lock );
+  mods.swap( v_mod );
+  }
 }
 
 /*--------------------------------------------------------------------------*/

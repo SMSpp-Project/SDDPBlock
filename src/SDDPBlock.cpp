@@ -256,15 +256,15 @@ void SDDPBlock::store_random_cut( std::vector< double > && coefficients ,
  assert( stage < get_time_horizon() );
  assert( scenario_index < size() );
 
- if( ! f_random_cuts_initialized ) {
+ if( ! f_random_cuts_initialized.load( std::memory_order_acquire ) ) {
   // Create the PolyhedralFunctions that will store the random cuts.
 
   // Ensure the random cuts are initialized by only one thread.
 #pragma omp critical (SDDPBlock_random_cut)
   {
-   if( ! f_random_cuts_initialized ) {
+   if( ! f_random_cuts_initialized.load( std::memory_order_relaxed ) ) {
     initialize_random_cuts();
-    f_random_cuts_initialized = true;
+    f_random_cuts_initialized.store( true , std::memory_order_release );
    }
   }
  }
