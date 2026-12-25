@@ -29,6 +29,10 @@
 
 #include "SDDPSolver.h"
 
+#include <condition_variable>
+
+#include <mutex>
+
 /*--------------------------------------------------------------------------*/
 /*----------------------------- NAMESPACE ----------------------------------*/
 /*--------------------------------------------------------------------------*/
@@ -290,8 +294,14 @@ protected:
 
 /*--------------------------------------------------------------------------*/
 
-  /// This is the waiting time before trying to acquire the lock again
-  double waiting_time = 0.0;
+  /// the mutex under which the threads choose and give back the sub-Blocks
+  /** Held by lock(), unlock() and is_scenario_set(), hence over all the
+   * fields below, which the threads of the passes read and write. */
+  mutable std::mutex f_mutex;
+
+  /// where the threads that find no sub-Block available wait in lock()
+  /** Notified by unlock() each time a sub-Block is given back. */
+  mutable std::condition_variable f_available;
 
   /// It indicates whether the current subproblem is the first one of his stage
   mutable bool new_stage = true;

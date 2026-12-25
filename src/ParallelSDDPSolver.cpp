@@ -205,67 +205,60 @@ void ParallelSDDPSolver::ParallelSDDPOptimizer::synchronize_cuts() const {
 Index ParallelSDDPSolver::ParallelSDDPOptimizer::lock
 ( Index stage , Index simulation_id , bool backward ) const {
 
- auto sub_block_index = Inf< Index >();
+ // the threads that find no sub-Block available sleep on f_available until
+ // unlock() gives one back, in place of polling
+ std::unique_lock< std::mutex > guard( f_mutex );
 
- while( true ) {
+ for( ; ; ) {
+  if( backward ) {
+   // This is a backard pass. The sub-Blocks will possibly become out of sync.
 
-#pragma omp critical (ParallelSDDPSolver)
-  {
-
-   if( backward ) {
-    // This is a backard pass. The sub-Blocks will possibly become out of sync.
-
-    if( cuts_synchronized ) {
-     // This means that this is the first subproblem to be solved in the
-     // backward pass after a forward pass has been performed.
-     assert( stage == sddp_solver->get_time_horizon() - 1 );
-
-     // Thus, the iteration number is updated.
-     current_iteration++;
-
-     // Indicate that the sub-Blocks are possibly out of sync.
-     cuts_synchronized = false;
-    }
-   }
-   else if( ! cuts_synchronized ) {
+   if( cuts_synchronized ) {
     // This means that this is the first subproblem to be solved in the
-    // forward pass.
-    assert( stage == 0 );
+    // backward pass after a forward pass has been performed.
+    assert( stage == sddp_solver->get_time_horizon() - 1 );
 
-    // Synchronize cuts if necessary.
-    synchronize_cuts();
-    cuts_synchronized = true;
+    // Thus, the iteration number is updated.
+    current_iteration++;
 
-    // If it is time to output the cuts, do it.
-    if( ( get_output_frequency() > 0 ) &&
-        ( current_iteration % get_output_frequency() == 0 ) ) {
-     sddp_solver->file_output();
-    }
+    // Indicate that the sub-Blocks are possibly out of sync.
+    cuts_synchronized = false;
    }
+  }
+  else if( ! cuts_synchronized ) {
+   // This means that this is the first subproblem to be solved in the
+   // forward pass.
+   assert( stage == 0 );
 
-   // Prepare for a new stage.
-   if( new_stage ) {
-    prepare_new_stage( stage , backward );
-    new_stage = false;
+   // Synchronize cuts if necessary.
+   synchronize_cuts();
+   cuts_synchronized = true;
+
+   // If it is time to output the cuts, do it.
+   if( ( get_output_frequency() > 0 ) &&
+       ( current_iteration % get_output_frequency() == 0 ) ) {
+    sddp_solver->file_output();
    }
+  }
 
-   // Try to find an unlocked sub-Block
-   sub_block_index = find_available_sub_block( simulation_id , stage );
+  // Prepare for a new stage.
+  if( new_stage ) {
+   prepare_new_stage( stage , backward );
+   new_stage = false;
+  }
 
-   if( sub_block_index < Inf< Index >() ) {
-    // A sub-Block is available. Lock it.
-    lock_sub_block( sub_block_index );
-   }
+  // Try to find an unlocked sub-Block
+  const auto sub_block_index =
+   find_available_sub_block( simulation_id , stage );
 
-  } // end omp critical (ParallelSDDPSolver)
-
-  if( sub_block_index < Inf< Index >() )
-   // An unlocked sub-Block has been found. Return its index.
+  if( sub_block_index < Inf< Index >() ) {
+   // A sub-Block is available. Lock it and return its index.
+   lock_sub_block( sub_block_index );
    return( sub_block_index );
-  else
-   // No sub-Block is available. Wait.
-   std::this_thread::sleep_for
-    ( std::chrono::duration< double >( waiting_time ) );
+  }
+
+  // No sub-Block is available: wait until unlock() releases one
+  f_available.wait( guard );
  }
 }
 
@@ -275,8 +268,9 @@ void ParallelSDDPSolver::ParallelSDDPOptimizer::unlock
 ( Index stage , Index sub_block_index , Index scenario_index ,
   bool scenario_was_set ) const {
 
-#pragma omp critical (ParallelSDDPSolver)
  {
+  std::lock_guard< std::mutex > guard( f_mutex );
+
   if( scenario_was_set )
    // If a scenario was set, mark it
    scenario_currently_set[ stage ][ sub_block_index ] = scenario_index;
@@ -286,27 +280,27 @@ void ParallelSDDPSolver::ParallelSDDPOptimizer::unlock
 
   // Unlock the sub-Block
   locked[ sub_block_index ] = false;
+ }
 
- } // end omp critical (ParallelSDDPSolver)
+ // wake the threads waiting in lock(): which one can take this sub-Block
+ // depends on its preferred one, hence all of them are woken
+ f_available.notify_all();
 }
 
 /*--------------------------------------------------------------------------*/
 
 bool ParallelSDDPSolver::ParallelSDDPOptimizer::is_scenario_set
 ( Index stage , Index sub_block_index , Index scenario_index ) const {
- // read in the same critical section where lock() resizes and unlock()
- // writes scenario_currently_set, which other threads do meanwhile
- bool is_set = false;
+ // read under the mutex under which lock() resizes and unlock() writes
+ // scenario_currently_set, which other threads do meanwhile
+ std::lock_guard< std::mutex > guard( f_mutex );
 
-#pragma omp critical (ParallelSDDPSolver)
- {
-  if( ( ! scenario_currently_set.empty() ) &&
-      ( ! scenario_currently_set[ stage ].empty() ) )
-   is_set = ( scenario_currently_set[ stage ][ sub_block_index ] ==
-              scenario_index );
- } // end omp critical (ParallelSDDPSolver)
+ if( scenario_currently_set.empty() ||
+     scenario_currently_set[ stage ].empty() )
+  return( false );
 
- return( is_set );
+ return( scenario_currently_set[ stage ][ sub_block_index ] ==
+         scenario_index );
 }
 
 /*--------------------------------------------------------------------------*/

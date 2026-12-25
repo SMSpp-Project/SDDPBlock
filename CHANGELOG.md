@@ -95,6 +95,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `ParallelSDDPSolver`: a thread that finds no sub-Block available waits on
+  a condition variable that `unlock()` notifies, while it polled the
+  sub-Blocks with a `std::this_thread::sleep_for()` of zero seconds, i.e.,
+  it spun on a core for as long as the other threads held them; `lock()`,
+  `unlock()` and `is_scenario_set()` work under one `std::mutex` in place of
+  the critical section of OpenMP
+
 - `SDDPSolver::compute()` and `SDDPGreedySolver::compute()` give the lock
   of the `SDDPBlock` back also when they throw (say, on cuts of the wrong
   size), which left it locked forever (by the `BlockLock` of SMS++)
