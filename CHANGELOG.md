@@ -99,6 +99,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `compute()` of `SDDPSolver`, and so of `ParallelSDDPSolver`, of
+  `SDDPGreedySolver` and of `SDDPSimulationSolver` holds the mutex of the
+  Solver, as the other Solver of SMS++ do, so that two calls from different
+  threads run one after the other instead of together on the same state;
+  the threads of the passes of `ParallelSDDPSolver` do not take it
+
 - The files of the random cuts, of the `State` of `SDDPSolver` and of the
   cuts that `SDDPGreedySolver` loads are read and written under the
   `NcLock` of SMS++, since the `SDDPBlock` copies of

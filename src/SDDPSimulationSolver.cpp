@@ -142,6 +142,10 @@ struct SimulationImage {
 
 int SDDPSimulationSolver::compute( bool changedvars )
 {
+ // the Solver mutex, given back however this method is left; the Solver it
+ // uses take their own
+ std::lock_guard< Solver > guard( *this );
+
  f_has_solution = false;
  f_value = 0;
 

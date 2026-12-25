@@ -392,6 +392,11 @@ void SDDPSolver::set_Block( Block * block )
 
 int SDDPSolver::compute( bool changedvars ) {
 
+ // the Solver mutex, given back however this method is left, after the lock
+ // of the SDDPBlock; ParallelSDDPSolver takes it here as well, and the
+ // threads of its passes never do, so that they cannot wait for it
+ std::lock_guard< Solver > guard( *this );
+
  if( ! f_Block )
   return( kBlockLocked );
 

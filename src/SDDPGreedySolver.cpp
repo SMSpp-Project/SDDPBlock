@@ -387,6 +387,10 @@ void SDDPGreedySolver::set_Block( Block * block )
 
 int SDDPGreedySolver::compute( bool changedvars ) {
 
+ // the Solver mutex, given back however this method is left, after the lock
+ // of the SDDPBlock
+ std::lock_guard< Solver > guard( *this );
+
  reset_compute_time();
 
  if( ! f_Block )
