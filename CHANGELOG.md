@@ -99,6 +99,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The files of the random cuts, of the `State` of `SDDPSolver` and of the
+  cuts that `SDDPGreedySolver` loads are read and written under the
+  `NcLock` of SMS++, since the `SDDPBlock` copies of
+  `SDDPSimulationSolver`, and other `Solver` in other threads, may read or
+  write netCDF at the same time
+
 - `SDDPGreedySolver::set_ComputeConfig()` deletes the Configurations for
   `get_var_solution()` and `get_dual_solution()` of the inner Solver before
   cloning the new ones, as `SDDPSolver` does, which leaked the previous ones

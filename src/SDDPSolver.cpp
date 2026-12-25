@@ -1377,6 +1377,7 @@ void SDDPSolver::serialize_State( const std::string & filename ) const {
  if( filename.empty() )
   return;
 
+ NcLock lock;
  netCDF::NcFile file( filename , netCDF::NcFile::replace );
 
  auto group = file.addGroup( "SDDPSolverState" );

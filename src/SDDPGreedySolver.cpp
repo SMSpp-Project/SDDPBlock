@@ -1153,6 +1153,7 @@ void SDDPGreedySolver::load_cuts( Index stage ) {
   }
  else {
 
+  NcLock lock;
   netCDF::NcFile cuts_file;
   try {
    cuts_file.open( f_load_cuts_filename , netCDF::NcFile::read );

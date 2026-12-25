@@ -60,6 +60,7 @@ void SDDPBlock::deserialize_random_cuts( const std::string & filename )
  if( filename.empty() )
   return;
 
+ NcLock lock;
  netCDF::NcFile file( filename.c_str() , netCDF::NcFile::read );
 
  const auto TimeHorizon = file.getDim( "TimeHorizon" );
@@ -815,6 +816,7 @@ void SDDPBlock::serialize_random_cuts( const std::string & filename ) const
  if( filename.empty() || ( random_cuts.num_elements() == 0 ) )
   return;
 
+ NcLock lock;
  netCDF::NcFile file( filename , netCDF::NcFile::replace );
 
  const auto time_horizon = get_time_horizon();
@@ -889,6 +891,7 @@ void SDDPBlock::serialize_cuts( const std::string & filename ) const
   return;
   }
 
+ NcLock lock;
  netCDF::NcFile file( filename , netCDF::NcFile::replace );
 
  const auto time_horizon = get_time_horizon();
@@ -985,6 +988,7 @@ void SDDPBlock::deserialize_cuts( const std::string & filename )
   return;
   }
 
+ NcLock lock;
  netCDF::NcFile file( filename.c_str() , netCDF::NcFile::read );
 
  const auto TimeHorizon = file.getDim( "TimeHorizon" );
