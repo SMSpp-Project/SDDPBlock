@@ -182,16 +182,8 @@ int SDDPSimulationSolver::compute( bool changedvars )
 
  // the Solver used lock the SDDPBlock: this Solver lends them its identity,
  // and they get theirs back on every way out of here
- struct Lend {
-  Solver * solver;
-  void * id;
-  ~Lend() { if( solver ) solver->set_id( id ); }
-  };
- Lend lend_simulator{ simulator , simulator->id() };
- simulator->set_id( id() );
- Lend lend_trainer{ trainer , trainer ? trainer->id() : nullptr };
- if( trainer )
-  trainer->set_id( id() );
+ Solver::LentId lent_simulator( simulator , id() );
+ Solver::LentId lent_trainer( trainer , id() );
 
  // the training: the cuts of other data are no use for the new ones
  if( trainer ) {
