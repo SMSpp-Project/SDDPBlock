@@ -99,6 +99,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `SDDPSolver::get_ComputeConfig()`, and so that of `ParallelSDDPSolver`,
+  also returns the extra Configuration, as `SDDPGreedySolver` does: the
+  vector of the BlockConfig and of the BlockSolverConfig of the inner
+  Blocks and of the Configuration of `get_var_solution()` and
+  `get_dual_solution()` of their Solver, which `set_ComputeConfig()` reads
+  and were lost when the ComputeConfig was asked back; the unit test in
+  `test/` checks it
+
 - `SDDPSimulationSolver::compute()` `lock()`s the `SDDPBlock` by a
   `BlockLock`, unless its identity owns it already, as `Block.h` asks of a
   `Solver` that changes its `Block`, during the training, which changes the cuts, and until its
