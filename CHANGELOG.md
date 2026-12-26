@@ -99,6 +99,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `SDDPSolver` runs the OpenMP loops of StOpt over the simulations of a
+  pass with one thread, by the `OMPThreadsScope` of SMS++ and the new
+  `num_threads()` of its `SDDPOptimizer`, since its passes always solve
+  the sub-Block 0 of the stage: with `OMP_NUM_THREADS` larger than 1 (by
+  default, all the cores) and more than one simulation per pass, several
+  threads used the Solver of the same sub-Block at once, which could end
+  in a corrupted heap or in an exception of its lock; `ParallelSDDPSolver`
+  keeps the threads of OpenMP
+
 - `compute()` of `SDDPSolver`, and so of `ParallelSDDPSolver`, of
   `SDDPGreedySolver` and of `SDDPSimulationSolver` holds the mutex of the
   Solver, as the other Solver of SMS++ do, so that two calls from different

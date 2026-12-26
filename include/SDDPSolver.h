@@ -2143,6 +2143,16 @@ protected:
    }
 
 /*--------------------------------------------------------------------------*/
+  /// the number of threads of the OpenMP loops of StOpt over the simulations
+  /** Returns the number of threads with which SDDPSolver::compute() runs the
+   * OpenMP loops over the simulations of a pass, in which StOpt calls
+   * oneStepBackward() and oneStepForward() [see OMPThreadsScope]: 1, since
+   * these always solve the sub-Block 0 of the stage, which two threads
+   * cannot use at once. 0 leaves the number of OpenMP (OMP_NUM_THREADS). */
+
+  virtual int num_threads( void ) const { return( 1 ); }
+
+/*--------------------------------------------------------------------------*/
 
   Eigen::ArrayXd oneStepBackward( const StOpt::SDDPCutOptBase & sddp_cut ,
    const std::tuple< std::shared_ptr< Eigen::ArrayXd > , int , int > & state ,

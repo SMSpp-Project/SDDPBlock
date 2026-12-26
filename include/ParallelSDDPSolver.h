@@ -175,6 +175,11 @@ protected:
   }
 
 /*--------------------------------------------------------------------------*/
+  /// the threads of the loops of StOpt are those of OpenMP
+
+  int num_threads( void ) const override { return( 0 ); }
+
+/*--------------------------------------------------------------------------*/
 
   Eigen::ArrayXd oneStepBackward
   ( const StOpt::SDDPCutOptBase & p_linCut,

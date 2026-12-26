@@ -29,6 +29,7 @@
 #include "Objective.h"
 #include "SDDPBlock.h"
 #include "SDDPSolver.h"
+#include "SMSOpenMP.h"
 #include "StochasticBlock.h"
 
 #include <algorithm>
@@ -669,21 +670,26 @@ int SDDPSolver::compute( bool changedvars ) {
  /* SOLVING THE PROBLEM */
  /***********************/
 
- // Invoke the StOpt SDDP solver
-    
- auto backward_forward_values =
-  StOpt::backwardForwardSDDP< StOpt::LocalLinearRegressionForSDDP >
-  ( sddp_optimizer , number_simulations_for_convergence , initial_state_array ,
-    final_cut , dates , mesh_discretization_array ,
-    f_dir_out_pathname + regressors_filename ,
-    f_dir_out_pathname + cuts_filename ,
-    f_dir_out_pathname + visited_states_filename ,
-    number_iterations_performed ,
-    accuracy_achieved_stopt , convergence_frequency , *output_stream ,
+ // Invoke the StOpt SDDP solver, whose OpenMP loops over the simulations
+ // of a pass run with the threads of the SDDPOptimizer [see num_threads()]
+
+ std::pair< double , double > backward_forward_values;
+ {
+  OMPThreadsScope omp_threads( sddp_optimizer->num_threads() );
+  backward_forward_values =
+   StOpt::backwardForwardSDDP< StOpt::LocalLinearRegressionForSDDP >
+   ( sddp_optimizer , number_simulations_for_convergence ,
+     initial_state_array , final_cut , dates , mesh_discretization_array ,
+     f_dir_out_pathname + regressors_filename ,
+     f_dir_out_pathname + cuts_filename ,
+     f_dir_out_pathname + visited_states_filename ,
+     number_iterations_performed ,
+     accuracy_achieved_stopt , convergence_frequency , *output_stream ,
 #ifdef USE_MPI
-    mpi_communicator ,
+     mpi_communicator ,
 #endif
-    print_cpu_time );
+     print_cpu_time );
+  }
 
  // Possibly output the future cost functions and/or save the State
 
