@@ -111,6 +111,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and were lost when the ComputeConfig was asked back; the unit test in
   `test/` checks it
 
+- `tools/install_stopt.ps1` stops when `choco install` fails,
+  in place of going on without the package
+
 - `SDDPSimulationSolver::compute()` `lock()`s the `SDDPBlock` by a
   `BlockLock`, unless its identity owns it already, as `Block.h` asks of a
   `Solver` that changes its `Block`, during the training, which changes the cuts, and until its
