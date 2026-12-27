@@ -1226,6 +1226,23 @@ public:
 
  void set_ComputeConfig( const ComputeConfig *scfg = nullptr ) override;
 
+/*--------------------------------------------------------------------------*/
+ /// returns the ComputeConfig of the SDDPSolver, with its extra
+ /** Returns the ComputeConfig of the SDDPSolver as
+  * ThinComputeInterface::get_ComputeConfig() does, and also its extra
+  * Configuration, in the form set_ComputeConfig() reads: a
+  * SimpleConfiguration< std::vector< Configuration * > > with clones of the
+  * BlockConfig and of the BlockSolverConfig of the inner Blocks of the
+  * BendersBFunction and of the Configuration given to get_var_solution()
+  * and get_dual_solution() of their Solver, each nullptr if there is none;
+  * there is no extra Configuration if none of them is there. Thus another
+  * SDDPSolver (or ParallelSDDPSolver) given this ComputeConfig configures
+  * the inner Blocks as this one does. */
+
+ ComputeConfig * get_ComputeConfig( bool all = false ,
+                                    ComputeConfig * ocfg = nullptr )
+  const override;
+
 /** @} ---------------------------------------------------------------------*/
 /*------------------- METHODS FOR HANDLING THE PARAMETERS ------------------*/
 /*--------------------------------------------------------------------------*/
