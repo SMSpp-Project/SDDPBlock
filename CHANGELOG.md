@@ -43,6 +43,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- the helpers of the toolchains of `tools/install_*.sh` (`.ps1`) read the
+  columns `license` and `users` of `packages.tsv`, the same as in the
+  installers of the other modules and in `INSTALL.sh` (`INSTALL.ps1`)
+
+- `tools/install_stopt.ps1` installs the runtime of Microsoft MPI (MS-MPI),
+  by which SDDPBlock runs in parallel, at the version of the port `msmpi`
+  of vcpkg, in place of `INSTALL.ps1` of the umbrella, which calls it;
+  StOpt itself still comes from the feature `stopt` of vcpkg
+
 - `SDDPSimulationSolver::compute()`, with the `SDDPGreedySolver` and the
   `SDDPSolver` it runs, lends the identity, and gives it back, by
   `Solver::LentId` rather than by a guard of its own

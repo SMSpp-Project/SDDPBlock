@@ -1,16 +1,23 @@
 # --------------------------------------------------------------------------- #
 #    Install StOpt for SDDPBlock, on Windows                                  #
 #                                                                             #
-#    The counterpart of install_stopt.sh, which installs nothing: on Windows  #
-#    StOpt comes from vcpkg (the port stopt of the vcpkg.json of the          #
-#    umbrella):                                                               #
+#    The counterpart of install_stopt.sh: on Windows StOpt comes from vcpkg   #
+#    (the feature stopt of the vcpkg.json of the umbrella, whose ports vcpkg  #
+#    builds when SMS++ is configured), and this script installs what the      #
+#    feature does not give, the runtime of Microsoft MPI (MS-MPI), by which   #
+#    SDDPBlock runs in parallel: at the version of the port msmpi of the      #
+#    vcpkg of $env:VCPKG_ROOT, from the installer that the port names (the    #
+#    one in the downloads of vcpkg, if vcpkg fetched it), installed if it is  #
+#    not there, and installed again, the old one uninstalled, if its version  #
+#    differs:                                                                 #
 #                                                                             #
 #        .\install_stopt.ps1 [-Prefix <dir>] [-Version <ver>]                 #
 #                            [-EnvFile <file>]                                #
 #                            [-Toolchain <t>]                                 #
 #                                                                             #
 #    It accepts the parameters common to the installers of the modules of     #
-#    SMS++, which it does not use, and exits with 3.                          #
+#    SMS++, which it does not use, throws on failure, and exits with 3        #
+#    without a vcpkg (e.g., in MSYS2, where install_stopt.sh builds StOpt).   #
 #                                                                             #
 #                                Donato Meoli                                 #
 #                         Dipartimento di Informatica                         #
@@ -110,8 +117,8 @@ function Initialize-Tc
 {
     $script:Toolchain = Get-TcDefault $Toolchain
     if ((Get-TcField $script:Toolchain os) -ne "windows") {
-        [Console]::Error.WriteLine(
-            "${script:Toolchain}: no toolchain of windows [see toolchains.tsv]")
+        [Console]::Error.WriteLine("${script:Toolchain}: no toolchain " +
+                                   "of windows [see toolchains.tsv]")
         exit 2
     }
     $script:Manager = Get-TcManager $script:Toolchain
@@ -427,15 +434,16 @@ function Get-TcManager
     return (Get-TcField $Key manager)
 }
 
-# The field $Field (name, role, modules, dir, windir, or a manager: apt,
-# aur, msys2, brew, choco, vcpkg) of the dependency $Name of packages.tsv,
-# "" if it is "-"
+# The field $Field (name, role, modules, dir, windir, license, users, or a
+# manager: apt, aur, msys2, brew, choco, vcpkg) of the dependency $Name of
+# packages.tsv, "" if it is "-"
 function Get-PkgField
 {
     param([string]$Name, [string]$Field)
 
     $cols = @{ name = 0; role = 1; apt = 2; aur = 3; msys2 = 4; brew = 5;
-               choco = 6; vcpkg = 7; modules = 8; dir = 9; windir = 10 }
+               choco = 6; vcpkg = 7; modules = 8; dir = 9; windir = 10;
+               license = 11; users = 12 }
     foreach ($f in @(Get-TcRecords $env:SMSPP_PACKAGES)) {
         if ($f[0] -eq $Name) {
             $i = $cols[$Field]
@@ -459,8 +467,8 @@ function Get-PkgNames
 
 # What the manager $Manager gives of the dependency $Name: the names of its
 # packages separated by ",", + if nothing is to be installed,
-# @<Module>/<what>[:<backend>] if an installer installs it, @cplex or
-# @torch, and "" if it is not available [see packages.tsv]
+# @<Module>/<what>[:<backend>] if an installer installs it, and "" if it is
+# not available [see packages.tsv]
 function Get-PkgName
 {
     param([string]$Name, [string]$Manager)
@@ -554,5 +562,89 @@ function Get-TcCmakeArgs
 # the toolchain [see Initialize-Tc]
 Initialize-Tc
 
-Write-Host "On Windows, StOpt comes from vcpkg."
-exit 3
+# The installation of Microsoft MPI among the programs of Windows (its
+# runtime, if there are more), or nothing
+function Get-MsMpi
+{
+    $u = "Microsoft\Windows\CurrentVersion\Uninstall\*"
+    $keys = @("HKLM:\SOFTWARE\$u", "HKLM:\SOFTWARE\WOW6432Node\$u")
+    $items = foreach ($k in $keys) {
+        Get-ItemProperty $k -ErrorAction SilentlyContinue |
+            Where-Object { $_.DisplayName -match 'Microsoft MPI|MS-MPI' }
+    }
+    $runtime = $items |
+        Where-Object { $_.DisplayName -match 'Redistributable|Runtime' } |
+        Sort-Object DisplayVersion -Descending | Select-Object -First 1
+    if ($runtime) { return $runtime }
+    return ($items | Select-Object -First 1)
+}
+
+# Uninstall the program $Item [see Get-MsMpi] without asking, by its
+# MsiExec (made /X, quiet and without restart) or by its own uninstaller
+function Uninstall-Silently
+{
+    param([Parameter(Mandatory=$true)]$Item)
+
+    $cmd = $Item.QuietUninstallString
+    if (-not $cmd) { $cmd = $Item.UninstallString }
+    if (-not $cmd) {
+        throw "no uninstaller of $($Item.DisplayName): uninstall it by hand"
+    }
+    $cmd = $cmd.Trim()
+    if ($cmd -match 'MsiExec\.exe') {
+        $cmd = [regex]::Replace($cmd, '(?i)/i\{', '/X{')
+        if ($cmd -notmatch '/qn') { $cmd += ' /qn' }
+        if ($cmd -notmatch 'REBOOT=ReallySuppress') {
+            $cmd += ' REBOOT=ReallySuppress'
+        }
+    } else {
+        $cmd += ' /quiet /norestart'
+    }
+    Start-Process -FilePath "cmd.exe" -ArgumentList "/c $cmd" -Wait `
+        -NoNewWindow
+}
+
+if (-not $env:VCPKG_ROOT) {
+    Write-Host ("On Windows, StOpt comes from vcpkg, and without a vcpkg " +
+                "(VCPKG_ROOT) Microsoft MPI is not installed.")
+    exit 3
+}
+$port = Get-Content -Raw `
+            (Join-Path $env:VCPKG_ROOT "ports\msmpi\portfile.cmake")
+if ($port -notmatch 'set\(MSMPI_VERSION "([^"]+)"\)') {
+    throw "no version in the port msmpi of vcpkg"
+}
+$ver = $Matches[1]
+if ($port -notmatch '"(https://[^"]*/msmpisetup\.exe)"') {
+    throw "no installer in the port msmpi of vcpkg"
+}
+$url = $Matches[1]
+Write-Host "Installing or updating Microsoft MPI..."
+$installed = Get-MsMpi
+if ($installed -and ($installed.DisplayVersion -eq $ver)) {
+    Write-Host "... Microsoft MPI already at $ver."
+    exit 0
+}
+if ($installed) {
+    Write-Host "Uninstalling Microsoft MPI $($installed.DisplayVersion)..."
+    Uninstall-Silently -Item $installed
+}
+# the installer that vcpkg downloaded, if it did, else downloaded here
+$downloads = Join-Path $env:VCPKG_ROOT 'downloads'
+New-Item -ItemType Directory -Force -Path $downloads | Out-Null
+$setup = Get-ChildItem -Path $downloads -Filter "msmpisetup-$ver*.exe" `
+             -ErrorAction SilentlyContinue |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if ($setup) {
+    $setup = $setup.FullName
+} else {
+    $setup = Join-Path $downloads "msmpisetup-$ver.exe"
+    Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $setup
+}
+$p = Start-Process -FilePath $setup -ArgumentList "-unattend", "-force" `
+         -Wait -PassThru
+# 3010: installed, a restart pending
+if (($p.ExitCode -ne 0) -and ($p.ExitCode -ne 3010)) {
+    throw "the installer of Microsoft MPI failed (exit code $($p.ExitCode))"
+}
+Write-Host "... Microsoft MPI installed successfully."

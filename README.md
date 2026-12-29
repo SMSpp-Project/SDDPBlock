@@ -101,11 +101,12 @@ SMS++ lists. What follows is about building it yourself.
 - [STochastic OPTimization library (StOpt)](https://gitlab.com/stochastic-control/StOpt):
   `tools/install_stopt.sh` builds its latest release (or the one of
   `--version`) under `$HOME/StOpt` or the `--prefix` given, on Linux and
-  macOS (on Windows it comes from vcpkg); the installation scripts of the
-  umbrella call it, with `--toolchain`, a record of `toolchains.tsv` of the
-  umbrella, whose compiler builds StOpt and whose package manager installs
-  the libraries it looks for, as the records of `packages.tsv` of the
-  umbrella say.
+  macOS (on Windows it comes from vcpkg, and `tools/install_stopt.ps1`
+  installs the runtime of Microsoft MPI, since SMS++ 0.9.0); the
+  installation scripts of the umbrella call it, with `--toolchain`, a
+  record of `toolchains.tsv` of the umbrella, whose compiler builds StOpt
+  and whose package manager installs the libraries it looks for, as the
+  records of `packages.tsv` of the umbrella say.
 
 ### Build and install with CMake
 
