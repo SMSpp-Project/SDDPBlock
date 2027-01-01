@@ -37,13 +37,25 @@ SDDPBkOBJ = $(SDDPBkSDR)/obj/SDDPBlock.o $(SDDPBkSDR)/obj/SDDPSolver.o \
 	$(SDDPBkSDR)/obj/ParallelSDDPSolver.o
 
 # note: USE_MPI mirrors the (default ON) CMake option of the same name: StOpt
-# is built with MPI, so whoever drives an SDDP solve must initialize MPI.
+# is built with MPI, so whoever drives an SDDP solve must initialize MPI,
+# but for MSYS2, where the makefiles run on Windows, whose Boost has no
+# Boost.MPI and whose StOpt is built without MPI [see tools/install_stopt.sh];
+# $(SDDPBkMPILIB) are the libraries of MPI that the library of the module
+# then needs [see makefile-c and makefile-s].
 # $(libOpenMPINC) mirrors the OpenMP::OpenMP_CXX PUBLIC link of the CMake
 # build [see extlib/makefile-libOpenMP]: the StOpt SDDP drivers are
 # header-only templates, hence they parallelize (and the omp critical sections
 # of ParallelSDDPSolver exist at all) only if the code that includes them is
 # compiled with OpenMP enabled
-SDDPBkINC = -I$(SDDPBkSDR)/include -DUSE_MPI $(libOpenMPINC)
+ifeq ($(OS),Windows_NT)
+SDDPBkMPI =
+SDDPBkMPILIB =
+else
+SDDPBkMPI = -DUSE_MPI
+SDDPBkMPILIB = -lmpi -lboost_mpi
+endif
+
+SDDPBkINC = -I$(SDDPBkSDR)/include $(SDDPBkMPI) $(libOpenMPINC)
 
 SDDPBkH   = $(SDDPBkSDR)/include/SDDPBlock.h \
 	$(SDDPBkSDR)/include/ScenarioSet.h \

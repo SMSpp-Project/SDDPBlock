@@ -19,12 +19,13 @@
 #    MPI libraries of Boost, the records zlib, libbz2 and boost-mpi of        #
 #    packages.tsv of the umbrella): those of the system (apt) with --system   #
 #    (when run as root on Linux), which also registers its library with       #
-#    ldconfig, and those of Homebrew always. It accepts the arguments common  #
-#    to the installers of the modules of SMS++ (also --backend, which it does #
-#    not use), exits with 0 when StOpt is there, 1 on failure, 2 on a wrong   #
-#    argument, and 3 out of Linux and macOS, and writes the prefix            #
-#    (StOpt_ROOT) and the directory of its library (LIBDIR) into the          #
-#    --env-file.                                                              #
+#    ldconfig, and those of Homebrew and of MSYS2 always. In MSYS2, whose     #
+#    Boost has no Boost.MPI, StOpt is built without MPI. It accepts the       #
+#    arguments common to the installers of the modules of SMS++ (also         #
+#    --backend, which it does not use), exits with 0 when StOpt is there, 1   #
+#    on failure, 2 on a wrong argument, and 3 out of Linux, macOS and MSYS2,  #
+#    and writes the prefix (StOpt_ROOT) and the directory of its library      #
+#    (LIBDIR) into the --env-file.                                            #
 #                                                                             #
 #                                Donato Meoli                                 #
 #                         Dipartimento di Informatica                         #
@@ -626,15 +627,24 @@ if [ "${#rest[@]}" -gt 0 ]; then
   exit 2
 fi
 os=$(uname)
-if [ "$os" != "Linux" ] && [ "$os" != "Darwin" ]; then
+case "$os" in
+  MINGW* | MSYS*) os=MSYS2 ;;
+esac
+if [ "$os" != "Linux" ] && [ "$os" != "Darwin" ] && [ "$os" != "MSYS2" ]; then
   echo "StOpt is not installed on ${os}." >&2
   exit 3
+fi
+# in MSYS2, whose Boost has no Boost.MPI, StOpt is built without MPI, and
+# SDDPBlock then runs its scenarios on one process
+mpi=ON
+if [ "$os" = "MSYS2" ]; then
+  mpi=OFF
 fi
 # the latest release, or the fallback of its record in deps.tsv of the
 # umbrella, at which the recipes of SMS++ pin it
 version=${version:-$(dep_version stopt)}
 prefix=${prefix:-$HOME/StOpt}
-prefix=${prefix%/}
+prefix=$(tc_path "${prefix%/}")
 mkdir -p "$(dirname "$prefix")"
 
 # git_at, with a new clone left as what an error removes [see
@@ -657,7 +667,7 @@ sys_install zlib libbz2 boost-mpi
 if follow https://gitlab.com/stochastic-control/StOpt.git "$prefix" \
           "v${version}"; then
   cd "$prefix"
-  cmake -S . -B build -DBUILD_PYTHON=OFF -DBUILD_TEST=OFF \
+  cmake -S . -B build -DBUILD_PYTHON=OFF -DBUILD_TEST=OFF -DBUILD_MPI="$mpi" \
         "${tc_args[@]+"${tc_args[@]}"}" -DCMAKE_INSTALL_PREFIX="$prefix"
   cmake --build build -j "$jobs"
   cmake --install build

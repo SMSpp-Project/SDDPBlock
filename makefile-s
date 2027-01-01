@@ -58,7 +58,7 @@ SDDPBkINC := $(StcBlkINC) $(libStOptINC) $(SDDPBkINC)
 
 # external libraries for SDDPBlock; $(libOpenMPLIB) brings in the OpenMP
 # runtime (cf. the OpenMP::OpenMP_CXX PUBLIC link of the CMake build)
-SDDPBkLIB = $(StcBlkLIB) $(libStOptLIB) -lmpi -lboost_mpi \
+SDDPBkLIB = $(StcBlkLIB) $(libStOptLIB) $(SDDPBkMPILIB) \
 	-lboost_serialization $(libOpenMPLIB)
 
 ########################### End of makefile-s ################################

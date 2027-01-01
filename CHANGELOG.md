@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `tools/install_stopt.sh` builds StOpt in MSYS2 too, without MPI, which
+  the Boost of MSYS2 does not have, and the makefiles then build
+  SDDPBlock without `USE_MPI` (since SMS++ 0.9.0)
+
 - `intAcceptStop` of `SDDPSolver`: with 1, a backward pass takes the cut of
   a problem of a stage whose Solver has stopped at its limit on the
   iterations or on the time (kStopIter, kStopTime), if the BendersBFunction
