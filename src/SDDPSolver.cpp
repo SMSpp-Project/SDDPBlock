@@ -1348,9 +1348,18 @@ T SDDPSolver::get_solution( SDDPBlock::Index stage ,
 
  T solution( polyhedral_function->get_num_active_var() );
 
+ // an integer state Variable at its integer, up to the tolerance of the
+ // Solver of the stage [see above]
+ const double int_tol = 1e-5;
  auto data = solution.data();
  for( const auto & variable : * polyhedral_function ) {
-  *data = static_cast< const ColVariable & >( variable ).get_value();
+  const auto & x = static_cast< const ColVariable & >( variable );
+  *data = x.get_value();
+  if( x.is_integer() ) {
+   const double r = std::round( *data );
+   if( std::abs( *data - r ) <= int_tol )
+    *data = r;
+  }
   data++;
  }
  return( solution );

@@ -112,6 +112,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- the state that a forward pass of `SDDPSolver` hands to the next stage has
+  each integer state `Variable` within 1e-5 of an integer at that integer
+  [see `get_solution()`]: the `Solver` of the stage gives it integer up to
+  its tolerance, and a binary state 1e-6 away from 0 or 1 gave the next
+  stage of SDDiP a Lagrangian dual of the copy with no finite value and
+  steep cuts, which kept the forward value above the backward one until
+  `intMaxIter` (`batch-sddp` of `tests/PlanningBlock`, the gripper in 5
+  stages)
+
 - `SDDPSolver::get_ComputeConfig()`, and so that of `ParallelSDDPSolver`,
   also returns the extra Configuration, as `SDDPGreedySolver` does: the
   vector of the BlockConfig and of the BlockSolverConfig of the inner

@@ -2059,6 +2059,14 @@ public:
 /// returns the solution associated with the subproblem at the given stage
 /** This function returns the solution of the subproblem associated with the
  * given \p stage, which is part of the state variables of the next stage.
+ * An integer state Variable whose value is within 1e-5 of an integer, the
+ * largest default integrality tolerance of the MILP solvers, gets that
+ * integer: the Solver of the stage gives it integer up to its tolerance,
+ * and the next stage has to start from the state itself, e.g., a binary
+ * one for the Lagrangian cuts of SDDiP, whose dual of the copy at a state
+ * a tolerance away from a binary one may have no finite value and steep
+ * cuts. A value farther from an integer, as that of a stage whose
+ * integrality is relaxed, is kept.
  *
  * @param stage The stage whose solution is required.
  *
