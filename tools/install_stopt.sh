@@ -635,10 +635,14 @@ if [ "$os" != "Linux" ] && [ "$os" != "Darwin" ] && [ "$os" != "MSYS2" ]; then
   exit 3
 fi
 # in MSYS2, whose Boost has no Boost.MPI, StOpt is built without MPI, and
-# SDDPBlock then runs its scenarios on one process
+# SDDPBlock then runs its scenarios on one process; there its OpenMP
+# header, which uses std::exception_ptr without <exception>, is given it
+# first, as the libc++ of clang64 does not bring it in by other headers
 mpi=ON
+flags=()
 if [ "$os" = "MSYS2" ]; then
   mpi=OFF
+  flags=( -DCMAKE_CXX_FLAGS="-include exception" )
 fi
 # the latest release, or the fallback of its record in deps.tsv of the
 # umbrella, at which the recipes of SMS++ pin it
@@ -668,7 +672,8 @@ if follow https://gitlab.com/stochastic-control/StOpt.git "$prefix" \
           "v${version}"; then
   cd "$prefix"
   cmake -S . -B build -DBUILD_PYTHON=OFF -DBUILD_TEST=OFF -DBUILD_MPI="$mpi" \
-        "${tc_args[@]+"${tc_args[@]}"}" -DCMAKE_INSTALL_PREFIX="$prefix"
+        "${tc_args[@]+"${tc_args[@]}"}" "${flags[@]+"${flags[@]}"}" \
+        -DCMAKE_INSTALL_PREFIX="$prefix"
   cmake --build build -j "$jobs"
   cmake --install build
   if [ "$os" = "Linux" ] && [ "$system" -eq 1 ]; then
